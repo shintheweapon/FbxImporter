@@ -62,6 +62,9 @@ namespace FbxImporter.ViewModels
 
         [Reactive] public FbxSceneDataViewModel? Fbx { get; set; }
 
+        /// <summary>The window title: the app's name and its version.</summary>
+        public string Title => AppVersion.Current.Length == 0 ? "FbxImporter" : "FbxImporter " + AppVersion.Current;
+
         public ProgressViewModel Progress { get; } = new();
 
         private string? FlverPath { get; set; }

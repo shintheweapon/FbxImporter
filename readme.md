@@ -75,14 +75,18 @@ or has no name shows its slot name alone.
 
 ## Building a release zip (this fork)
 
+The app's version is `FbxImporterVersion` in `Directory.Build.props` at the repository root, for example
+`1.11.0-er.2`. The build writes it into `FbxImporter.dll`, and the window title shows it. Change it before a
+release.
+
 `tools\make-dist.ps1` makes a zip of the app in `dist\`, which git ignores:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\make-dist.ps1 -Version 1.2.3-er.1
+powershell -ExecutionPolicy Bypass -File tools\make-dist.ps1
 ```
 
 It rebuilds the solution (Release, x64) with Visual Studio's MSBuild and flags that keep local paths out of the
-binaries, then writes:
+binaries, checks that the built `FbxImporter.dll` carries the version from `Directory.Build.props`, then writes:
 - `dist\FbxImporter.v<version>\win-x64\`: the app's files without `.pdb` files;
 - `dist\FbxImporter.v<version>.zip`: the same files under one top folder `win-x64/`;
 - `dist\FbxImporter.v<version>.txt`: the commit, the file count, and the zip's size and SHA-256.
