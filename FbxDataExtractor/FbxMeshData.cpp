@@ -339,7 +339,25 @@ namespace FbxDataExtractor
 		return extractedMesh;
 	}
 
+	static List<FbxMeshData^>^ ImportUnlocked(String^ path);
+
+	// The FBX SDK's setup (manager, settings, scene) is not safe to run on two threads at once: overlapping imports
+	// crashed with an access violation. Imports therefore take turns; a .NET lock is used so that it is released even
+	// when the import throws a .NET exception.
 	List<FbxMeshData^>^ FbxMeshData::Import(String^ path)
+	{
+		System::Threading::Monitor::Enter(ImportLock);
+		try
+		{
+			return ImportUnlocked(path);
+		}
+		finally
+		{
+			System::Threading::Monitor::Exit(ImportLock);
+		}
+	}
+
+	static List<FbxMeshData^>^ ImportUnlocked(String^ path)
 	{
 		// The FBX SDK reports a missing file as "Unexpected file type", so check for it first.
 		if (!System::IO::File::Exists(path))

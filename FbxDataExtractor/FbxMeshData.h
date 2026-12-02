@@ -46,5 +46,8 @@ namespace FbxDataExtractor
 		static List<FbxMeshData^>^ Import(String^ path);
 	internal:
 		FbxMeshData(const char* name);
+	private:
+		// Import holds this while it uses the FBX SDK, so imports on different threads take turns.
+		static Object^ ImportLock = gcnew Object();
 	};
 }
