@@ -45,3 +45,30 @@ Every failed open, import, add or save writes one line to the log, and the app s
 - anything else is a bug, and its line carries the full technical detail for a report.
 
 A Save As that fails leaves Save writing to the file opened or saved before.
+
+## Shared material slots (this fork)
+
+An FBX object whose faces use several materials is split when the FBX is imported: the FBX list shows one entry per
+material, so each entry can be added with its own material type. The entries are named after the object and the
+material:
+- `<object>_<material>` for each material, for example `cape_silk` and `cape_gold` for an object `cape`;
+- `<object>_no_material` for faces without a material;
+- `<object>_unnamed` for a material whose name is empty.
+
+An object whose faces all use one material, or none, stays one entry with its own name and its vertices unchanged. A
+material type written after `|` in the object's name, such as `cape|c[amsn]_e.matxml`, stays on every entry. When a
+name is already in the list, the later entry gets the first free `_2`, `_3`, and so on.
+
+An entry with a material gets a material slot named `<fbx file name>_<material>`, for example `body_cloth` for the
+material `cloth` in `body.fbx`. Entries from the same file that use the same material share one slot when they are
+added with the same material type:
+- A slot name that was already in the FLVER when it was opened is not shared: the new slot gets the first free `_2`,
+  `_3`, and so on, and the log says so. This also applies to slots saved from the same FBX file before the FLVER was
+  opened again.
+- A file with the same name in another folder is not shared either: its slot gets the next free number in the same way.
+- The same material added with two material types gives two slots with the same name, and the log warns.
+- An entry without a material keeps a slot named after the entry, as before.
+
+The FLVER mesh list shows each mesh as `<node name> [<slot name>]`, for example `shirt [body_cloth]` and
+`sleeve [body_cloth]`, for meshes added from an FBX and for meshes already in the FLVER. A mesh whose node is missing
+or has no name shows its slot name alone.

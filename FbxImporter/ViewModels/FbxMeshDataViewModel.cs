@@ -11,10 +11,23 @@ namespace FbxImporter.ViewModels;
 
 public class FbxMeshDataViewModel
 {
-    public FbxMeshDataViewModel(FbxMeshData meshData)
+    /// <summary>
+    /// One entry of the FBX list: a whole imported mesh, or the part of one that uses a single material
+    /// (<see cref="MeshParts"/>).
+    /// </summary>
+    /// <param name="fbxName">The name as read from the FBX, which may end in "|" and a material type.</param>
+    /// <param name="vertices">The entry's vertices.</param>
+    /// <param name="indices">The entry's triangles, three indices into <paramref name="vertices"/> each.</param>
+    /// <param name="materialName">The Blender material of every triangle, or null when they have none.</param>
+    /// <param name="sourcePath">The full path of the FBX file the entry was read from.</param>
+    public FbxMeshDataViewModel(string fbxName, IReadOnlyList<FbxVertexData> vertices, IReadOnlyList<int> indices,
+        string? materialName, string sourcePath)
     {
-        Data = meshData;
-        string[] nameParts = Data.Name.Split('|', StringSplitOptions.TrimEntries);
+        Vertices = vertices;
+        Indices = indices;
+        MaterialName = materialName;
+        SourcePath = sourcePath;
+        string[] nameParts = fbxName.Split('|', StringSplitOptions.TrimEntries);
         Name = nameParts[0];
         if (Name == string.Empty)
         {
@@ -24,7 +37,7 @@ public class FbxMeshDataViewModel
 
         if (nameParts.Length > 1) MTD = nameParts[1];
 
-        if (Data.VertexData.Count == 0)
+        if (Vertices.Count == 0)
         {
             Logger.LogWarning($"Mesh {Name} contains no vertices.");
         }
@@ -34,7 +47,17 @@ public class FbxMeshDataViewModel
 
     public string? MTD { get; }
 
-    private FbxMeshData Data { get; }
+    /// <summary>The entry's vertices.</summary>
+    public IReadOnlyList<FbxVertexData> Vertices { get; }
+
+    /// <summary>The entry's triangles, three indices into <see cref="Vertices"/> each.</summary>
+    public IReadOnlyList<int> Indices { get; }
+
+    /// <summary>The Blender material of every triangle in the entry, or null when they have none.</summary>
+    public string? MaterialName { get; }
+
+    /// <summary>The full path of the FBX file the entry was read from.</summary>
+    public string SourcePath { get; }
 
     public FlverMeshViewModel ToFlverMesh(FLVER2 flver, MeshImportOptions options)
     {
@@ -57,7 +80,7 @@ public class FbxMeshDataViewModel
         {
             List<FLVER2.BufferLayout>? matchingLayouts = acceptableBufferDeclarations.FirstOrDefault(x =>
                 x.Buffers.SelectMany(y => y).Count(y => y.Semantic == FLVER.LayoutSemantic.Tangent) >=
-                Data.VertexData[0].Tangents.Count)?.Buffers;
+                Vertices[0].Tangents.Count)?.Buffers;
 
             if (matchingLayouts != null) bufferLayouts = matchingLayouts;
         }
@@ -113,7 +136,7 @@ public class FbxMeshDataViewModel
         
         bool foundWeights = false;
         HashSet<string> missingBones = new();
-        foreach (FbxVertexData vertexData in Data.VertexData)
+        foreach (FbxVertexData vertexData in Vertices)
         {
             FLVER.Vertex newVertex = new()
             {
@@ -167,8 +190,8 @@ public class FbxMeshDataViewModel
 
         if (options.ErTangents)
         {
-            ApplyErTangents(newMesh.Vertices, Data.VertexIndices,
-                Data.VertexData.Count > 0 ? Data.VertexData[0].Tangents.Count : 0, options.ClothW);
+            ApplyErTangents(newMesh.Vertices, Indices,
+                Vertices.Count > 0 ? Vertices[0].Tangents.Count : 0, options.ClothW);
             if (options.ClothW)
             {
                 if (options.MTD.Contains("cloth", StringComparison.OrdinalIgnoreCase))
@@ -203,7 +226,7 @@ public class FbxMeshDataViewModel
             FLVER2.FaceSet.FSFlags.MotionBlur | FLVER2.FaceSet.FSFlags.LodLevel2
         };
 
-        List<int> vertexIndices = new(Data.VertexIndices);
+        List<int> vertexIndices = new(Indices);
         if (options.FlipFaces)
         {
             FlipFaceSet(vertexIndices);
@@ -223,7 +246,7 @@ public class FbxMeshDataViewModel
 
         newMesh.FaceSets.AddRange(faceSets);
 
-        FlverMeshViewModel output = new(newMesh, newMaterial, gxList);
+        FlverMeshViewModel output = new(flver, newMesh, newMaterial, gxList);
         return output;
     }
 

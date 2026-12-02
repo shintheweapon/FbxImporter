@@ -51,7 +51,8 @@ namespace FbxImporter.ViewModels
 
             // Every command logs its failure, so none reaches ReactiveUI's default handler, which ends the app.
             foreach (IHandleObservableErrors command in new IHandleObservableErrors[]
-                         { OpenFlverCommand, SaveFlverCommand, SaveFlverAsCommand, ImportFbxCommand, AddToFlverCommand })
+                         { OpenFlverCommand, SaveFlverCommand, SaveFlverAsCommand, ImportFbxCommand, AddToFlverCommand,
+                           UndoCommand, RedoCommand })
             {
                 command.ThrownExceptions.Subscribe(e => Logger.LogError(ErrorMessages.Describe(e)));
             }
@@ -107,10 +108,12 @@ namespace FbxImporter.ViewModels
 
         private void AddToFlverWithHistory(MeshImportOptions options)
         {
+            // The entries added now; Redo adds these again, whatever the FBX list shows by then.
+            List<FbxMeshDataViewModel> added = Fbx!.SelectedMeshes.ToList();
             int meshIndex = Flver!.Meshes.Count;
-            int meshCount = Fbx!.SelectedMeshes.Count;
+            int meshCount = added.Count;
             int nodeIndex = Flver.Flver.Nodes.FindLastIndex(x => !x.Flags.HasFlag(FLVER.Node.NodeFlags.Disabled)) + 1;
-            int numAddedNodes = Fbx!.SelectedMeshes.Count(x => Flver.Flver.Nodes.All(y => x.Name != y.Name));
+            int numAddedNodes = added.Count(x => Flver.Flver.Nodes.All(y => x.Name != y.Name));
 
             _history.Snapshot(Undo, Redo);
             Redo();
@@ -126,8 +129,11 @@ namespace FbxImporter.ViewModels
                 if (numAddedNodes == 0) return;
                 
                 FLVER.Node firstNode = Flver.Flver.Nodes[nodeIndex];
-                FLVER.Node prevNode = Flver.Flver.Nodes[firstNode.PreviousSiblingIndex];
-                prevNode.NextSiblingIndex = -1;
+                // The first added node has no previous sibling when the FLVER had no enabled top-level node.
+                if (firstNode.PreviousSiblingIndex >= 0)
+                {
+                    Flver.Flver.Nodes[firstNode.PreviousSiblingIndex].NextSiblingIndex = -1;
+                }
                 for (int i = 0; i < numAddedNodes; i++)
                 {
                     Flver.Flver.Nodes.RemoveAt(nodeIndex);
@@ -138,7 +144,7 @@ namespace FbxImporter.ViewModels
             {
                 for (int i = 0; i < meshCount; i++)
                 {
-                    Flver.Meshes.Insert(meshIndex + i, Fbx!.SelectedMeshes[i].ToFlverMesh(Flver.Flver, options));
+                    Flver.Meshes.Insert(meshIndex + i, Flver.MeshFrom(added[i], options));
                 }
             }
         }
@@ -164,7 +170,7 @@ namespace FbxImporter.ViewModels
 
             Logger.Log($"Importing {Path.GetFileName(fbxPath)}...");
             List<FbxMeshDataViewModel> meshes = await Task.Run(() =>
-                FbxMeshData.Import(fbxPath).Select(x => new FbxMeshDataViewModel(x)).ToList());
+                MeshParts.FromImport(FbxMeshData.Import(fbxPath), fbxPath));
 
             FbxSceneDataViewModel scene = new()
             {
