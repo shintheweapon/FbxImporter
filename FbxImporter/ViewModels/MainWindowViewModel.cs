@@ -164,7 +164,7 @@ namespace FbxImporter.ViewModels
 
             Logger.Log($"Importing {Path.GetFileName(fbxPath)}...");
             List<FbxMeshDataViewModel> meshes = await Task.Run(() =>
-                FbxMeshData.Import(fbxPath).Select(x => new FbxMeshDataViewModel(x)).ToList());
+                MeshParts.FromImport(FbxMeshData.Import(fbxPath), fbxPath));
 
             FbxSceneDataViewModel scene = new()
             {

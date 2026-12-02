@@ -45,3 +45,16 @@ Every failed open, import, add or save writes one line to the log, and the app s
 - anything else is a bug, and its line carries the full technical detail for a report.
 
 A Save As that fails leaves Save writing to the file opened or saved before.
+
+## Shared material slots (this fork)
+
+An FBX object whose faces use several materials is split when the FBX is imported: the FBX list shows one entry per
+material, so each entry can be added with its own material type. The entries are named after the object and the
+material:
+- `<object>_<material>` for each material, for example `cape_silk` and `cape_gold` for an object `cape`;
+- `<object>_no_material` for faces without a material;
+- `<object>_unnamed` for a material whose name is empty.
+
+An object whose faces all use one material, or none, stays one entry with its own name and its vertices unchanged. A
+material type written after `|` in the object's name, such as `cape|c[amsn]_e.matxml`, stays on every entry. When a
+name is already in the list, the later entry gets the first free `_2`, `_3`, and so on.
