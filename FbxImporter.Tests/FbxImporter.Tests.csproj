@@ -13,6 +13,8 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <!-- Builds and drives the app's real windows with no screen; tests only, not in the app. -->
+    <PackageReference Include="Avalonia.Headless.XUnit" Version="11.3.4" />
   </ItemGroup>
 
   <ItemGroup>
@@ -21,6 +23,13 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+  </ItemGroup>
+
+  <!-- Opening a FLVER reads its game's material bank beside the running program; the test FLVERs read as DS3. -->
+  <ItemGroup>
+    <None Include="..\FbxImporter\SapResources\FLVER2MaterialInfoBank\BankDS3.xml"
+          Link="SapResources\FLVER2MaterialInfoBank\BankDS3.xml"
+          CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

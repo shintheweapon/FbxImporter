@@ -73,6 +73,23 @@ The FLVER mesh list shows each mesh as `<node name> [<slot name>]`, for example 
 `sleeve [body_cloth]`, for meshes added from an FBX and for meshes already in the FLVER. A mesh whose node is missing
 or has no name shows its slot name alone.
 
+## Drag and drop (this fork)
+
+Files dragged from Explorer onto any part of the window open as the menu opens them:
+- a `.flver` file opens as File > Open does;
+- a `.fbx` file imports as File > Import Fbx does.
+
+The end of the name decides, in any letter case. One FLVER and one FBX can be dropped together: the FLVER opens
+first, then the FBX imports, even if the FLVER could not be opened. Two FLVERs or two FBXs in one drop open nothing,
+and the log says why. Any other file, a folder, or a drop while the app is busy shows the no-drop cursor and does
+nothing. A compressed `.flver.dcx` opens only through File > Open.
+
+When a FLVER is already open, a dropped FLVER first asks "Replace the open FLVER?". Cancel keeps the open one. The app
+doesn't track unsaved changes, so it asks every time. File > Open still replaces the open FLVER without asking.
+
+Windows doesn't let files from Explorer be dropped into a program running as administrator, so dropping works only
+when FbxImporter runs normally.
+
 ## Building a release zip (this fork)
 
 The app's version is `FbxImporterVersion` in `Directory.Build.props` at the repository root, for example

@@ -40,6 +40,7 @@ namespace FbxImporter.ViewModels
             SaveFlverCommand = ReactiveCommand.CreateFromTask(() => Task.Run(() => SaveFlver(FlverPath!)), isFlverLoaded);
             SaveFlverAsCommand = ReactiveCommand.CreateFromTask(SaveFlverAsAsync, isFlverLoaded);
             ImportFbxCommand = ReactiveCommand.CreateFromTask(ImportFbxAsync);
+            OpenDroppedCommand = ReactiveCommand.CreateFromTask<IReadOnlyList<string>>(OpenDroppedAsync);
             AddToFlverCommand = ReactiveCommand.CreateFromTask(AddToFlverAsync, canAddToFlver);
             UndoCommand = ReactiveCommand.Create(_history.Undo, _history.CanUndo);
             RedoCommand = ReactiveCommand.Create(_history.Redo, _history.CanRedo);
@@ -48,11 +49,12 @@ namespace FbxImporter.ViewModels
             SaveFlverCommand.IsExecuting.Subscribe(x => ObserveProgress(x, "Saving Flver..."));
             SaveFlverAsCommand.IsExecuting.Subscribe(x => ObserveProgress(x, "Saving Flver..."));
             ImportFbxCommand.IsExecuting.Subscribe(x => ObserveProgress(x, "Importing Fbx..."));
+            OpenDroppedCommand.IsExecuting.Subscribe(x => ObserveProgress(x, "Opening dropped files..."));
 
             // Every command logs its failure, so none reaches ReactiveUI's default handler, which ends the app.
             foreach (IHandleObservableErrors command in new IHandleObservableErrors[]
-                         { OpenFlverCommand, SaveFlverCommand, SaveFlverAsCommand, ImportFbxCommand, AddToFlverCommand,
-                           UndoCommand, RedoCommand })
+                         { OpenFlverCommand, SaveFlverCommand, SaveFlverAsCommand, ImportFbxCommand, OpenDroppedCommand,
+                           AddToFlverCommand, UndoCommand, RedoCommand })
             {
                 command.ThrownExceptions.Subscribe(e => Logger.LogError(ErrorMessages.Describe(e)));
             }
@@ -76,6 +78,13 @@ namespace FbxImporter.ViewModels
         public Interaction<Unit, string?> GetTargetGame { get; } = new();
 
         public Interaction<MeshImportOptionsViewModel, MeshImportOptions?> GetMeshImportOptions { get; } = new();
+
+        /// <summary>Asked before a dropped FLVER replaces the open one; true to replace it.</summary>
+        public Interaction<ReplaceFlverArgs, bool> ConfirmReplaceFlver { get; } = new();
+
+        /// <summary>Opens the files dropped onto the window (their full paths), by the rules in
+        /// <see cref="DroppedFiles"/>.</summary>
+        public ReactiveCommand<IReadOnlyList<string>, Unit> OpenDroppedCommand { get; }
 
         public ReactiveCommand<Unit, Unit> SaveFlverCommand { get; }
 
@@ -171,6 +180,11 @@ namespace FbxImporter.ViewModels
             string? fbxPath = await GetFilePath.Handle(args);
             if (fbxPath is null) return;
 
+            await ImportFbxFromAsync(fbxPath);
+        }
+
+        private async Task ImportFbxFromAsync(string fbxPath)
+        {
             Logger.Log($"Importing {Path.GetFileName(fbxPath)}...");
             List<FbxMeshDataViewModel> meshes = await Task.Run(() =>
                 MeshParts.FromImport(FbxMeshData.Import(fbxPath), fbxPath));
@@ -196,6 +210,11 @@ namespace FbxImporter.ViewModels
             string? flverPath = await GetFilePath.Handle(args);
             if (flverPath is null) return;
 
+            await OpenFlverFromAsync(flverPath);
+        }
+
+        private async Task OpenFlverFromAsync(string flverPath)
+        {
             Logger.Log($"Opening {Path.GetFileName(flverPath)}...");
             FLVER2? flver;
             try
@@ -263,6 +282,46 @@ namespace FbxImporter.ViewModels
             if (flverPath is null) return;
             SaveFlver(flverPath);
         }
+
+        // A dropped FBX imports whatever happened to the FLVER dropped with it: opened, kept, not a FLVER, the game
+        // question cancelled, or an error, which is logged here as the commands log theirs.
+        private async Task OpenDroppedAsync(IReadOnlyList<string> paths)
+        {
+            DroppedFiles.Plan plan = DroppedFiles.Sort(paths);
+            if (!plan.Accepted) return;
+            if (plan.Refusal is not null)
+            {
+                Logger.LogWarning(plan.Refusal);
+                return;
+            }
+
+            if (plan.FlverPath is not null)
+            {
+                bool open = Flver is null || await ConfirmReplaceFlver.Handle(new ReplaceFlverArgs(
+                    FlverPath is null ? "the open FLVER" : Path.GetFileName(FlverPath), Path.GetFileName(plan.FlverPath)));
+                if (!open)
+                {
+                    Logger.Log("Kept the open FLVER.");
+                }
+                else
+                {
+                    try
+                    {
+                        await OpenFlverFromAsync(plan.FlverPath);
+                    }
+                    catch (Exception e)
+                    {
+                        Logger.LogError(ErrorMessages.Describe(e));
+                    }
+                }
+            }
+
+            if (plan.FbxPath is not null) await ImportFbxFromAsync(plan.FbxPath);
+        }
+
+        /// <param name="OpenName">The open FLVER's file name.</param>
+        /// <param name="DroppedName">The dropped FLVER's file name.</param>
+        public record ReplaceFlverArgs(string OpenName, string DroppedName);
 
         public record GetFilePathArgs(string Title, List<FileTypeFilter> Filters, GetPathMode Mode);
 

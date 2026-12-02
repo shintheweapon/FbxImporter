@@ -4,7 +4,9 @@ using System.Linq;
 using System.Reactive;
 using System.Threading.Tasks;
 using Avalonia;
+using System.Windows.Input;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Markup.Xaml;
 using Avalonia.ReactiveUI;
 using Avalonia.VisualTree;
@@ -29,7 +31,45 @@ namespace FbxImporter.Views
                 d(ViewModel!.GetFilePath.RegisterHandler(GetFilePathAsync));
                 d(ViewModel!.GetMeshImportOptions.RegisterHandler(GetMeshImportOptionsAsync));
                 d(ViewModel!.GetTargetGame.RegisterHandler(GetTargetGame));
+                d(ViewModel!.ConfirmReplaceFlver.RegisterHandler(ConfirmReplaceFlverAsync));
             });
+            AddHandler(DragDrop.DragEnterEvent, OnDragOver);
+            AddHandler(DragDrop.DragOverEvent, OnDragOver);
+            AddHandler(DragDrop.DropEvent, OnDrop);
+        }
+
+        private void OnDragOver(object? sender, DragEventArgs e) =>
+            e.DragEffects = FileDrop.Effects(e.Data, ViewModel!.Progress.IsActive);
+
+        private void OnDrop(object? sender, DragEventArgs e)
+        {
+            e.DragEffects = FileDrop.Effects(e.Data, ViewModel!.Progress.IsActive);
+            if (e.DragEffects == DragDropEffects.None) return;
+
+            // Through ICommand, as a button runs a command: errors go to the command's own handler.
+            ((ICommand)ViewModel.OpenDroppedCommand).Execute(FileDrop.LocalFilePaths(e.Data));
+        }
+
+        private async Task ConfirmReplaceFlverAsync(
+            IInteractionContext<MainWindowViewModel.ReplaceFlverArgs, bool> interaction)
+        {
+            const string replace = "Replace";
+            MessageBoxCustomParams messageBoxParams = new()
+            {
+                ButtonDefinitions = new List<ButtonDefinition>
+                {
+                    new() { Name = replace },
+                    new() { Name = "Cancel", IsDefault = true, IsCancel = true }
+                },
+                CanResize = false,
+                ContentHeader = "Replace the open FLVER?",
+                ContentMessage = $"{interaction.Input.OpenName} is open. Open {interaction.Input.DroppedName} in its " +
+                                 "place? Changes that aren't saved will be lost.",
+                WindowStartupLocation = WindowStartupLocation.CenterOwner
+            };
+            IMsBox<string> messageBox = MessageBoxManager.GetMessageBoxCustom(messageBoxParams);
+            string? answer = await messageBox.ShowWindowDialogAsync(this);
+            interaction.SetOutput(answer == replace);
         }
 
         private async Task GetTargetGame(IInteractionContext<Unit, string?> interaction)
