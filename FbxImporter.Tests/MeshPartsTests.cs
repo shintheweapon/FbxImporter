@@ -29,21 +29,7 @@ public class MeshPartsTests : FbxFixture
         base.Dispose();
     }
 
-    // A material bank with one type whose single vertex buffer holds positions and normals only, and no GX items.
-    private static MeshImportOptions Options()
-    {
-        var layout = new FLVER2.BufferLayout
-        {
-            new FLVER.LayoutMember(FLVER.LayoutType.Float3, FLVER.LayoutSemantic.Position),
-            new FLVER.LayoutMember(FLVER.LayoutType.Float3, FLVER.LayoutSemantic.Normal),
-        };
-        var bank = new FLVER2MaterialInfoBank();
-        var def = new FLVER2MaterialInfoBank.MaterialDef { MTD = Mtd };
-        def.AcceptableVertexBufferDeclarations.Add(new FLVER2MaterialInfoBank.VertexBufferDeclaration { Buffers = { layout } });
-        bank.MaterialDefs[Mtd] = def;
-        bank.DefaultGXItemDataExamples[Mtd] = new List<byte[]>();
-        return new MeshImportOptions { MTD = Mtd, MaterialInfoBank = bank, ErTangents = false, Weighting = WeightingMode.Static };
-    }
+    private static MeshImportOptions Options() => TestBank.Options(TestBank.Bank(Mtd), Mtd);
 
     private static FLVER2 NewFlver() => new() { Header = { Version = 0x2001A } };
 

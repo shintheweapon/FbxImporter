@@ -107,10 +107,12 @@ namespace FbxImporter.ViewModels
 
         private void AddToFlverWithHistory(MeshImportOptions options)
         {
+            // The entries added now; Redo adds these again, whatever the FBX list shows by then.
+            List<FbxMeshDataViewModel> added = Fbx!.SelectedMeshes.ToList();
             int meshIndex = Flver!.Meshes.Count;
-            int meshCount = Fbx!.SelectedMeshes.Count;
+            int meshCount = added.Count;
             int nodeIndex = Flver.Flver.Nodes.FindLastIndex(x => !x.Flags.HasFlag(FLVER.Node.NodeFlags.Disabled)) + 1;
-            int numAddedNodes = Fbx!.SelectedMeshes.Count(x => Flver.Flver.Nodes.All(y => x.Name != y.Name));
+            int numAddedNodes = added.Count(x => Flver.Flver.Nodes.All(y => x.Name != y.Name));
 
             _history.Snapshot(Undo, Redo);
             Redo();
@@ -138,7 +140,7 @@ namespace FbxImporter.ViewModels
             {
                 for (int i = 0; i < meshCount; i++)
                 {
-                    Flver.Meshes.Insert(meshIndex + i, Fbx!.SelectedMeshes[i].ToFlverMesh(Flver.Flver, options));
+                    Flver.Meshes.Insert(meshIndex + i, added[i].ToFlverMesh(Flver.Flver, options));
                 }
             }
         }
