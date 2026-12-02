@@ -11,7 +11,8 @@
                      Title="{Binding Title}"
                      Width="600"
                      Height="500"
-                     WindowStartupLocation="CenterScreen">
+                     WindowStartupLocation="CenterScreen"
+                     DragDrop.AllowDrop="True">
 
     <Design.DataContext>
         <vm:MainWindowViewModel/>
