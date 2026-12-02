@@ -3,19 +3,20 @@
 Builds a release zip of FbxImporter into dist\ (Windows PowerShell 5.1 or later).
 
 .DESCRIPTION
-Rebuilds the solution (Release, x64) with the flags that keep local paths out of the binaries, copies the app's files
-without .pdb files to dist\FbxImporter.v<Version>\win-x64\, checks every copied file for the repository's path and the
-user profile path, zips them as dist\FbxImporter.v<Version>.zip (one top folder win-x64/) and writes
-dist\FbxImporter.v<Version>.txt with the commit, file count, zip size and SHA-256.
+The version is FbxImporterVersion in Directory.Build.props at the repository root, the same value the build writes
+into the app. The script rebuilds the solution (Release, x64) with the flags that keep local paths out of the
+binaries, checks that the built FbxImporter.dll carries that version, copies the app's files without .pdb files to
+dist\FbxImporter.v<Version>\win-x64\, checks every copied file for the repository's path and the user profile path,
+zips them as dist\FbxImporter.v<Version>.zip (one top folder win-x64/) and writes dist\FbxImporter.v<Version>.txt
+with the commit, file count, zip size and SHA-256.
 
-It refuses to run when tracked files have uncommitted changes, or when the output folder or zip already exists.
+It refuses to run when tracked files have uncommitted changes, or when the output folder, zip or .txt already exists.
 dist\ is ignored by git.
 
 .EXAMPLE
-powershell -ExecutionPolicy Bypass -File tools\make-dist.ps1 -Version 1.2.3-er.1
+powershell -ExecutionPolicy Bypass -File tools\make-dist.ps1
 #>
 param(
-    [string]$Version,
     [string]$MSBuild
 )
 
@@ -23,6 +24,22 @@ $ErrorActionPreference = 'Stop'
 
 function Get-RepoRoot {
     (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+}
+
+# FbxImporterVersion from Directory.Build.props, checked against SemVer (1.2.3 or 1.2.3-er.1).
+function Get-AppVersion([string]$Root) {
+    $props = [xml](Get-Content -LiteralPath (Join-Path $Root 'Directory.Build.props') -Raw)
+    $node = $props.SelectSingleNode('/Project/PropertyGroup/FbxImporterVersion')
+    $version = if ($node) { $node.InnerText.Trim() } else { '' }
+    if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') {
+        throw "FbxImporterVersion in Directory.Build.props must look like 1.2.3 or 1.2.3-er.1; it is '$version'."
+    }
+    $version
+}
+
+# The built app's version as its file properties show it, without the "+<commit>" the build adds.
+function Get-BuiltVersion([string]$DllPath) {
+    ((Get-Item -LiteralPath $DllPath).VersionInfo.ProductVersion -split '\+')[0]
 }
 
 function Assert-CleanTree([string]$Root) {
@@ -110,8 +127,9 @@ function New-DistZip([string]$Folder, [string]$ZipPath, [string]$TopFolder) {
 }
 
 function Invoke-MakeDist {
-    if ($Version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') { throw "Give -Version like 1.2.3 or 1.2.3-er.1 (got '$Version')." }
     $root = Get-RepoRoot
+    $Version = Get-AppVersion $root
+    Write-Host "Version: $Version"
     $dist = Join-Path $root 'dist'
     $name = "FbxImporter.v$Version"
     $folder = Join-Path $dist $name
@@ -125,7 +143,10 @@ function Invoke-MakeDist {
     Write-Host "MSBuild: $msbuildPath"
 
     Invoke-ReleaseBuild $root $msbuildPath
-    $count = Copy-AppFiles (Join-Path $root 'FbxImporter\bin\Release\net9.0\win-x64') (Join-Path $folder 'win-x64')
+    $appFolder = Join-Path $root 'FbxImporter\bin\Release\net9.0\win-x64'
+    $built = Get-BuiltVersion (Join-Path $appFolder 'FbxImporter.dll')
+    if ($built -ne $Version) { throw "The built FbxImporter.dll says '$built', not '$Version'; no files copied." }
+    $count = Copy-AppFiles $appFolder (Join-Path $folder 'win-x64')
 
     $hits = @(Test-NoLocalPaths $folder @($root, $env:USERPROFILE))
     if ($hits.Count -gt 0) {

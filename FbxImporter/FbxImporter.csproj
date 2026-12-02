@@ -10,6 +10,8 @@
         <SelfContained>false</SelfContained>
         <RuntimeIdentifier>win-x64</RuntimeIdentifier>
         <Configurations>Debug;Release;Publish</Configurations>
+        <!-- Set in Directory.Build.props at the repository root. -->
+        <Version>$(FbxImporterVersion)</Version>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Publish|AnyCPU'">
         <Optimize>True</Optimize>
