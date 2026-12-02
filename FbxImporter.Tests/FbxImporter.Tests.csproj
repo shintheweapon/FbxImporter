@@ -23,4 +23,11 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- Opening a FLVER reads its game's material bank beside the running program; the test FLVERs read as DS3. -->
+  <ItemGroup>
+    <None Include="..\FbxImporter\SapResources\FLVER2MaterialInfoBank\BankDS3.xml"
+          Link="SapResources\FLVER2MaterialInfoBank\BankDS3.xml"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
