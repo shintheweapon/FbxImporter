@@ -97,7 +97,6 @@ public class FlverViewModel : ViewModelBase
         {
             string name = _slotNames.NameFor(entry.SourcePath, entry.MaterialName, options.MTD);
             mesh.Material.Name = name;
-            mesh.Name = name;
         }
         return mesh;
     }

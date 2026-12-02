@@ -163,6 +163,16 @@ public class AddToFlverTests : FbxFixture
     }
 
     [Fact]
+    public async Task AddedPartsShowTheirNodeAndSlot()
+    {
+        OpenFlver(NewFlver());
+        await Add(ShowFbx(WriteSharedFixture()), "obj1", "obj2_mat_a", "obj2_mat_b");
+
+        Assert.Equal(new[] { "obj1 [fixture_mat_a]", "obj2_mat_a [fixture_mat_a]", "obj2_mat_b [fixture_mat_b]" },
+            _vm.Flver!.Meshes.Select(m => m.Name).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public async Task TheSameFileNameFromTwoFoldersIsKeptApart()
     {
         OpenFlver(NewFlver());

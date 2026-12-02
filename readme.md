@@ -68,3 +68,7 @@ added with the same material type:
 - A file with the same name in another folder is not shared either: its slot gets the next free number in the same way.
 - The same material added with two material types gives two slots with the same name, and the log warns.
 - An entry without a material keeps a slot named after the entry, as before.
+
+The FLVER mesh list shows each mesh as `<node name> [<slot name>]`, for example `shirt [body_cloth]` and
+`sleeve [body_cloth]`, for meshes added from an FBX and for meshes already in the FLVER. A mesh whose node is missing
+or has no name shows its slot name alone.

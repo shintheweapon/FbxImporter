@@ -246,7 +246,7 @@ public class FbxMeshDataViewModel
 
         newMesh.FaceSets.AddRange(faceSets);
 
-        FlverMeshViewModel output = new(newMesh, newMaterial, gxList);
+        FlverMeshViewModel output = new(flver, newMesh, newMaterial, gxList);
         return output;
     }
 
