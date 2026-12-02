@@ -51,7 +51,8 @@ namespace FbxImporter.ViewModels
 
             // Every command logs its failure, so none reaches ReactiveUI's default handler, which ends the app.
             foreach (IHandleObservableErrors command in new IHandleObservableErrors[]
-                         { OpenFlverCommand, SaveFlverCommand, SaveFlverAsCommand, ImportFbxCommand, AddToFlverCommand })
+                         { OpenFlverCommand, SaveFlverCommand, SaveFlverAsCommand, ImportFbxCommand, AddToFlverCommand,
+                           UndoCommand, RedoCommand })
             {
                 command.ThrownExceptions.Subscribe(e => Logger.LogError(ErrorMessages.Describe(e)));
             }
@@ -128,8 +129,11 @@ namespace FbxImporter.ViewModels
                 if (numAddedNodes == 0) return;
                 
                 FLVER.Node firstNode = Flver.Flver.Nodes[nodeIndex];
-                FLVER.Node prevNode = Flver.Flver.Nodes[firstNode.PreviousSiblingIndex];
-                prevNode.NextSiblingIndex = -1;
+                // The first added node has no previous sibling when the FLVER had no enabled top-level node.
+                if (firstNode.PreviousSiblingIndex >= 0)
+                {
+                    Flver.Flver.Nodes[firstNode.PreviousSiblingIndex].NextSiblingIndex = -1;
+                }
                 for (int i = 0; i < numAddedNodes; i++)
                 {
                     Flver.Flver.Nodes.RemoveAt(nodeIndex);

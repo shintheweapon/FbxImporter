@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Reactive;
 using System.Reactive.Concurrency;
 using System.Reactive.Linq;
 using FbxDataExtractor;
@@ -19,6 +20,8 @@ public class AddToFlverTests : FbxFixture
 {
     private const string TypeA = "type_a.mtd";
     private readonly IScheduler _mainScheduler = RxApp.MainThreadScheduler;
+    private readonly IObserver<Exception> _defaultHandler = RxApp.DefaultExceptionHandler;
+    private readonly List<Exception> _unhandled = new();
     private readonly MainWindowViewModel _vm;
     private MeshImportOptions _options = TestBank.Options(TestBank.Bank(TypeA), TypeA);
 
@@ -26,15 +29,26 @@ public class AddToFlverTests : FbxFixture
     {
         Logger.Instance.Lines.Clear();
         RxApp.MainThreadScheduler = ImmediateScheduler.Instance;
+        // An error that no command handles would end the app; here it is collected instead.
+        RxApp.DefaultExceptionHandler = Observer.Create<Exception>(e => _unhandled.Add(e));
         _vm = new MainWindowViewModel();
         _vm.GetMeshImportOptions.RegisterHandler(ctx => ctx.SetOutput(_options));
     }
 
     public override void Dispose()
     {
+        RxApp.DefaultExceptionHandler = _defaultHandler;
         RxApp.MainThreadScheduler = _mainScheduler;
         base.Dispose();
     }
+
+    private static async Task Run<T>(ReactiveCommand<Unit, T> command)
+    {
+        try { await command.Execute(); }
+        catch { /* the command's own error path is what the tests look at */ }
+    }
+
+    private static List<string> Errors => Logger.Instance.Lines.Where(x => x.StartsWith("Error:")).ToList();
 
     // A FLVER with one root node, as real FLVERs have.
     private static FLVER2 NewFlver()
@@ -70,6 +84,34 @@ public class AddToFlverTests : FbxFixture
 
     private IEnumerable<string> MeshNodeNames() =>
         _vm.Flver!.Meshes.Select(m => _vm.Flver.Flver.Nodes[m.Mesh.NodeIndex].Name);
+
+    [Fact]
+    public async Task UndoOnAFlverWithoutNodesRemovesTheMeshAndNode()
+    {
+        OpenFlver(new FLVER2());
+        await Add(ShowFbx(WriteSharedFixture()), "obj1");
+        Assert.Equal((1, 1), (_vm.Flver!.Meshes.Count, _vm.Flver.Flver.Nodes.Count));
+
+        await Run(_vm.UndoCommand);
+
+        Assert.Empty(_unhandled);
+        Assert.Empty(Errors);
+        Assert.Equal((0, 0), (_vm.Flver.Meshes.Count, _vm.Flver.Flver.Nodes.Count));
+    }
+
+    // The FLVER's nodes are cleared behind the view model's back, so Undo fails on removing the node it added.
+    [Fact]
+    public async Task AnUndoThatFailsIsLogged()
+    {
+        OpenFlver(NewFlver());
+        await Add(ShowFbx(WriteSharedFixture()), "obj1");
+        _vm.Flver!.Flver.Nodes.Clear();
+
+        await Run(_vm.UndoCommand);
+
+        Assert.Empty(_unhandled);
+        Assert.Single(Errors);
+    }
 
     [Fact]
     public async Task RedoAddsTheEntryThatWasAdded()
