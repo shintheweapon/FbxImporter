@@ -3,6 +3,7 @@
 #include <future>
 #include <unordered_map>
 #include <ranges>
+#include <string>
 
 #include <fbxsdk.h>
 
@@ -42,6 +43,8 @@ struct FbxExtractedMesh
 	const char* Name;
 	std::vector<FbxControlPoint> Vertices;
 	std::vector<int> Triangles;
+	std::vector<std::string> MaterialNames;
+	std::vector<int> TriangleMaterials;
 };
 
 namespace std
@@ -192,6 +195,45 @@ namespace FbxDataExtractor
 		}
 	}
 
+	// Reads the node's materials in slot order and each triangle's material index (-1 for none). The scene is
+	// triangulated before meshes are read, so polygon p is triangle p; FlattenVertices keeps that order.
+	static void GetMaterialData(const FbxMesh* fbxMesh, FbxExtractedMesh& extractedMesh)
+	{
+		const FbxNode* node = fbxMesh->GetNode();
+		const int materialCount = node ? node->GetMaterialCount() : 0;
+		for (int i = 0; i < materialCount; i++)
+		{
+			const FbxSurfaceMaterial* material = node->GetMaterial(i);
+			extractedMesh.MaterialNames.emplace_back(material ? material->GetName() : "");
+		}
+
+		const int triangleCount = (int)extractedMesh.Triangles.size() / 3;
+		extractedMesh.TriangleMaterials.assign(triangleCount, -1);
+
+		const FbxGeometryElementMaterial* element = fbxMesh->GetElementMaterialCount() > 0 ? fbxMesh->GetElementMaterial() : nullptr;
+		if (!element || materialCount == 0 || fbxMesh->GetPolygonCount() != triangleCount) return;
+
+		const FbxLayerElementArrayTemplate<int>& indices = element->GetIndexArray();
+		const auto validIndex = [&](const int index) { return index >= 0 && index < materialCount ? index : -1; };
+		switch (element->GetMappingMode())
+		{
+		case FbxLayerElement::eAllSame:
+			if (indices.GetCount() > 0)
+			{
+				extractedMesh.TriangleMaterials.assign(triangleCount, validIndex(indices.GetAt(0)));
+			}
+			break;
+		case FbxLayerElement::eByPolygon:
+			for (int p = 0; p < triangleCount && p < indices.GetCount(); p++)
+			{
+				extractedMesh.TriangleMaterials[p] = validIndex(indices.GetAt(p));
+			}
+			break;
+		default:
+			break;
+		}
+	}
+
 	static void FlattenVertices(std::vector<FbxControlPoint>& controlPoints, std::vector<int>& vertexIndices)
 	{
 		std::vector vertexIndicesRemap(vertexIndices);
@@ -287,6 +329,7 @@ namespace FbxDataExtractor
 		FbxExtractedMesh extractedMesh;
 		extractedMesh.Name = fbxMesh->GetNode()->GetName();
 		GetVertexData(fbxMesh, extractedMesh.Vertices, extractedMesh.Triangles);
+		GetMaterialData(fbxMesh, extractedMesh);
 		{
 			// GetSkinData cannot be made thread safe as FbxCluster operations are not thread safe even if const
 			std::lock_guard lock(skinMutex);
@@ -359,6 +402,17 @@ namespace FbxDataExtractor
 			for (const int vertexIndex : extractedMesh.Triangles)
 			{
 				clrMesh->VertexIndices->Add(vertexIndex);
+			}
+			clrMesh->MaterialNames = gcnew List<String^>((int)extractedMesh.MaterialNames.size());
+			for (const std::string& materialName : extractedMesh.MaterialNames)
+			{
+				clrMesh->MaterialNames->Add(FromUtf8(materialName.c_str()));
+			}
+
+			clrMesh->TriangleMaterials = gcnew List<int>((int)extractedMesh.TriangleMaterials.size());
+			for (const int material : extractedMesh.TriangleMaterials)
+			{
+				clrMesh->TriangleMaterials->Add(material);
 			}
 			meshList->Add(clrMesh);
 		}
