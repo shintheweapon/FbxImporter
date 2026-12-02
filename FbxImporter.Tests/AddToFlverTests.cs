@@ -85,4 +85,132 @@ public class AddToFlverTests : FbxFixture
 
         Assert.Equal(new[] { "two_quads_mat_a" }, MeshNodeNames());
     }
+
+    // obj1 uses mat_a; obj2 uses mat_a on its first quad and mat_b on its second, so its parts are obj2_mat_a and
+    // obj2_mat_b.
+    private string WriteSharedFixture() => WriteFbx(
+        new FixtureMesh("obj1", new double[] { 0 }, new[] { "mat_a" }, "AllSame", new[] { 0 }),
+        new FixtureMesh("obj2", new double[] { 2, 4 }, new[] { "mat_a", "mat_b" }, "ByPolygon", new[] { 0, 1 }));
+
+    // Saves the FLVER through FlverViewModel.Write, as Save does, and reads the file back.
+    private FLVER2 SaveAndRead(string fbxPath)
+    {
+        string flverPath = Path.Combine(Path.GetDirectoryName(fbxPath)!, "saved.flver");
+        _vm.Flver!.Write(flverPath);
+        return FLVER2.Read(flverPath);
+    }
+
+    private static List<string> SlotLines() => Logger.Instance.Lines.Where(x => x.Contains("Slot")).ToList();
+
+    [Fact]
+    public async Task PartsOfOneFileThatShareAMaterialShareOneSlot()
+    {
+        OpenFlver(NewFlver());
+        string path = WriteSharedFixture();
+        List<FbxMeshDataViewModel> entries = ShowFbx(path);
+
+        await Add(entries, "obj1", "obj2_mat_a", "obj2_mat_b");
+        FLVER2 saved = SaveAndRead(path);
+
+        Assert.Equal(3, saved.Meshes.Count);
+        Assert.Equal(new[] { "fixture_mat_a", "fixture_mat_b" }, saved.Materials.Select(m => m.Name).Order(StringComparer.Ordinal));
+        int MaterialOf(string node) => saved.Meshes.Single(m => saved.Nodes[m.NodeIndex].Name == node).MaterialIndex;
+        Assert.Equal(MaterialOf("obj1"), MaterialOf("obj2_mat_a"));
+        Assert.NotEqual(MaterialOf("obj1"), MaterialOf("obj2_mat_b"));
+        Assert.Empty(SlotLines());
+    }
+
+    [Fact]
+    public async Task TheSameFileNameFromTwoFoldersIsKeptApart()
+    {
+        OpenFlver(NewFlver());
+        string written = WriteSharedFixture();
+        string folder = Path.GetDirectoryName(written)!;
+        string a = Path.Combine(folder, "a", "fixture.fbx"), b = Path.Combine(folder, "b", "fixture.fbx");
+        foreach (string copy in new[] { a, b })
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            File.Copy(written, copy);
+        }
+
+        await Add(ShowFbx(a), "obj1");
+        await Add(ShowFbx(b), "obj1");
+        FLVER2 saved = SaveAndRead(written);
+
+        Assert.Equal(new[] { "fixture_mat_a", "fixture_mat_a_2" }, saved.Materials.Select(m => m.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(new[] { $"Slot name fixture_mat_a is already in use, so material mat_a of {Path.GetFullPath(b)} gets slot fixture_mat_a_2." },
+            SlotLines());
+    }
+
+    [Fact]
+    public async Task ASlotThatWasThereAtOpenIsKeptApartEvenFromTheSameFile()
+    {
+        OpenFlver(NewFlver());
+        string path = WriteSharedFixture();
+        await Add(ShowFbx(path), "obj1");
+        FLVER2 first = SaveAndRead(path);
+        Assert.Equal(new[] { "fixture_mat_a" }, first.Materials.Select(m => m.Name));
+
+        OpenFlver(first);   // the next save writes into this object, as the app's reopened FLVER would
+        await Add(ShowFbx(path), "obj2_mat_a");
+        FLVER2 second = SaveAndRead(path);
+
+        Assert.Equal(new[] { "fixture_mat_a", "fixture_mat_a_2" }, second.Materials.Select(m => m.Name).Order(StringComparer.Ordinal));
+    }
+
+    // Control: passes on the code before slot names, and must keep passing.
+    [Fact]
+    public async Task AnEntryWithoutAMaterialKeepsItsOwnName()
+    {
+        OpenFlver(NewFlver());
+        string path = WriteFbx(new FixtureMesh("bare", new double[] { 0 }, Array.Empty<string>(), null, Array.Empty<int>()));
+
+        await Add(ShowFbx(path), "bare");
+        FLVER2 saved = SaveAndRead(path);
+
+        Assert.Equal(new[] { "bare" }, saved.Materials.Select(m => m.Name));
+    }
+
+    [Fact]
+    public async Task TwoMaterialTypesGiveTwoSlotsWithTheSameName()
+    {
+        const string typeB = "type_b.mtd";
+        OpenFlver(NewFlver(), TypeA, typeB);
+        var bank = TestBank.Bank(TypeA, typeB);
+        string path = WriteSharedFixture();
+        List<FbxMeshDataViewModel> entries = ShowFbx(path);
+
+        _options = TestBank.Options(bank, TypeA);
+        await Add(entries, "obj1");
+        _options = TestBank.Options(bank, typeB);
+        await Add(entries, "obj2_mat_a");
+        FLVER2 saved = SaveAndRead(path);
+
+        Assert.Equal(new[] { ("fixture_mat_a", TypeA), ("fixture_mat_a", typeB) },
+            saved.Materials.Select(m => (m.Name, m.MTD)).Order());
+        Assert.Equal(new[] { $"Warning: Slot fixture_mat_a is used with material types {TypeA} and {typeB}; the saved FLVER gets one slot fixture_mat_a for each." },
+            SlotLines());
+    }
+
+    [Fact]
+    public async Task UndoAndRedoOfSeveralPartsKeepNodesAndSlotNames()
+    {
+        OpenFlver(NewFlver());
+        List<FbxMeshDataViewModel> entries = ShowFbx(WriteSharedFixture());
+        int nodes = _vm.Flver!.Flver.Nodes.Count, meshes = _vm.Flver.Meshes.Count;
+
+        await Add(entries, "obj1", "obj2_mat_a", "obj2_mat_b");
+        List<string> namesAfterAdd = _vm.Flver.Meshes.Select(m => m.Material.Name).ToList();
+        Assert.Equal((nodes + 3, meshes + 3), (_vm.Flver.Flver.Nodes.Count, _vm.Flver.Meshes.Count));
+        Assert.Equal(new[] { "fixture_mat_a", "fixture_mat_a", "fixture_mat_b" }, namesAfterAdd.Order(StringComparer.Ordinal));
+
+        await _vm.UndoCommand.Execute();
+        Assert.Equal((nodes, meshes), (_vm.Flver.Flver.Nodes.Count, _vm.Flver.Meshes.Count));
+
+        int logLines = Logger.Instance.Lines.Count;
+        await _vm.RedoCommand.Execute();
+        Assert.Equal((nodes + 3, meshes + 3), (_vm.Flver.Flver.Nodes.Count, _vm.Flver.Meshes.Count));
+        Assert.Equal(namesAfterAdd, _vm.Flver.Meshes.Select(m => m.Material.Name));
+        Assert.Equal(logLines, Logger.Instance.Lines.Count);
+    }
 }

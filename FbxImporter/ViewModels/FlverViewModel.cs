@@ -20,6 +20,8 @@ public class FlverViewModel : ViewModelBase
 {
     private readonly IHistory _history;
 
+    private readonly SlotNames _slotNames;
+
     private static readonly Dictionary<FlverVersion, FLVER2MaterialInfoBank> MaterialInfoBanks = new();
 
     public static async Task<FLVER2MaterialInfoBank> LoadMaterialInfoBankAsync(FlverVersion version)
@@ -49,7 +51,8 @@ public class FlverViewModel : ViewModelBase
         Version = version;
         _history = history;
         MaterialInfoBank = materialInfoBank;
-        
+        _slotNames = new SlotNames(flver.Materials.Select(x => x.Name));
+
         Meshes = new ObservableCollection<FlverMeshViewModel>(flver.Meshes.Select(x => new FlverMeshViewModel(flver, x)));
         
         IObservable<bool> isMeshSelected = this.WhenAnyValue(x => x.SelectedMesh).Select(x => x is not null);
@@ -81,6 +84,22 @@ public class FlverViewModel : ViewModelBase
         {
             SelectedMesh = Meshes.Count > index ? Meshes[index] : Meshes[index - 1];
         }
+    }
+
+    /// <summary>
+    /// The FLVER mesh for an FBX list entry. An entry with a Blender material gets its slot name from
+    /// <see cref="SlotNames"/>; an entry without one keeps the slot named after the entry.
+    /// </summary>
+    public FlverMeshViewModel MeshFrom(FbxMeshDataViewModel entry, MeshImportOptions options)
+    {
+        FlverMeshViewModel mesh = entry.ToFlverMesh(Flver, options);
+        if (entry.MaterialName is not null)
+        {
+            string name = _slotNames.NameFor(entry.SourcePath, entry.MaterialName, options.MTD);
+            mesh.Material.Name = name;
+            mesh.Name = name;
+        }
+        return mesh;
     }
 
     public void Write(string path)

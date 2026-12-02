@@ -43,7 +43,7 @@ public static class MeshParts
             List<Group> groups = GroupByMaterial(mesh);
             foreach (Group group in groups)
             {
-                string baseName = groups.Count == 1 ? objectName : objectName + "_" + PartSuffix(group.MaterialName);
+                string baseName = groups.Count == 1 ? objectName : objectName + "_" + MaterialSuffix(group.MaterialName);
                 string name = FirstFreeName(baseName, taken);
                 taken.Add(name);
                 // One group keeps the mesh's own vertices and triangles as they are (order and all).
@@ -98,7 +98,8 @@ public static class MeshParts
         return group;
     }
 
-    private static string PartSuffix(string? materialName) => materialName switch
+    // How a material is written into a part or slot name. Part names and slot names (SlotNames) both use it.
+    internal static string MaterialSuffix(string? materialName) => materialName switch
     {
         null => NoMaterial,
         "" => Unnamed,

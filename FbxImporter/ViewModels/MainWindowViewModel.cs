@@ -140,7 +140,7 @@ namespace FbxImporter.ViewModels
             {
                 for (int i = 0; i < meshCount; i++)
                 {
-                    Flver.Meshes.Insert(meshIndex + i, added[i].ToFlverMesh(Flver.Flver, options));
+                    Flver.Meshes.Insert(meshIndex + i, Flver.MeshFrom(added[i], options));
                 }
             }
         }
