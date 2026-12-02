@@ -45,3 +45,20 @@ Every failed open, import, add or save writes one line to the log, and the app s
 - anything else is a bug, and its line carries the full technical detail for a report.
 
 A Save As that fails leaves Save writing to the file opened or saved before.
+
+## Building a release zip (this fork)
+
+`tools\make-dist.ps1` makes a zip of the app in `dist\`, which git ignores:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\make-dist.ps1 -Version 1.2.3-er.1
+```
+
+It rebuilds the solution (Release, x64) with Visual Studio's MSBuild and flags that keep local paths out of the
+binaries, then writes:
+- `dist\FbxImporter.v<version>\win-x64\`: the app's files without `.pdb` files;
+- `dist\FbxImporter.v<version>.zip`: the same files under one top folder `win-x64/`;
+- `dist\FbxImporter.v<version>.txt`: the commit, the file count, and the zip's size and SHA-256.
+
+It stops without a zip when any file contains the repository's path or the user profile path. It refuses to run
+when tracked files have uncommitted changes, or when that version's folder or zip already exists.
