@@ -57,6 +57,14 @@ public class FlverViewModel : ViewModelBase
         
         IObservable<bool> isMeshSelected = this.WhenAnyValue(x => x.SelectedMesh).Select(x => x is not null);
         DeleteMeshCommand = ReactiveCommand.Create(DeleteMeshWithHistory, isMeshSelected);
+        IObservable<bool> hasMeshes = this.WhenAnyValue(x => x.Meshes.Count).Select(x => x > 0);
+        DeleteAllMeshesCommand = ReactiveCommand.CreateFromTask(DeleteAllMeshesAsync, hasMeshes);
+
+        // These commands log their failure, so none reaches ReactiveUI's default handler, which ends the app.
+        foreach (IHandleObservableErrors command in new IHandleObservableErrors[] { DeleteAllMeshesCommand })
+        {
+            command.ThrownExceptions.Subscribe(e => Logger.LogError(ErrorMessages.Describe(e)));
+        }
     }
 
     public FLVER2 Flver { get; }
@@ -74,7 +82,24 @@ public class FlverViewModel : ViewModelBase
 
     public ReactiveCommand<Unit, Unit> DeleteMeshCommand { get; }
 
+    public ReactiveCommand<Unit, Unit> DeleteAllMeshesCommand { get; }
+
     public Interaction<(string, string), Unit> ShowMessage { get; } = new();
+
+    /// <summary>
+    /// The "Delete all meshes?" question; its input is the number of meshes, its output true to delete them.
+    /// </summary>
+    public Interaction<int, bool> ConfirmDeleteAll { get; } = new();
+
+    // One undo step for all meshes; the nodes stay, as with Delete Mesh.
+    private async Task DeleteAllMeshesAsync()
+    {
+        int count = Meshes.Count;
+        if (!await ConfirmDeleteAll.Handle(count)) return;
+        Meshes.ClearWithHistory(_history);
+        SelectedMesh = null;
+        Logger.Log($"Deleted {count} meshes.");
+    }
 
     private void DeleteMeshWithHistory()
     {

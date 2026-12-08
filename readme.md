@@ -90,6 +90,14 @@ doesn't track unsaved changes, so it asks every time. File > Open still replaces
 Windows doesn't let files from Explorer be dropped into a program running as administrator, so dropping works only
 when FbxImporter runs normally.
 
+## Delete All Meshes (this fork)
+
+**Delete All Meshes**, next to **Delete Mesh** under the FLVER mesh list, removes every mesh from the open FLVER, for
+example to put new meshes onto a template FLVER's skeleton. It first asks "Delete all meshes?" with the number of
+meshes; Cancel changes nothing. The nodes are kept, as Delete Mesh keeps them, and a saved FLVER with no meshes has no
+materials either. Undo (Ctrl+Z) brings all the meshes back in one step. The button is greyed out while the list is
+empty.
+
 ## Building a release zip (this fork)
 
 The app's version is `FbxImporterVersion` in `Directory.Build.props` at the repository root, for example

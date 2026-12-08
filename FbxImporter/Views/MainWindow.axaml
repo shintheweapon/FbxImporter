@@ -77,8 +77,11 @@
                         <Button Content="Delete Mesh" ToolTip.Tip="Delete the selected mesh"
                                 Command="{Binding Flver.DeleteMeshCommand}"
                                 Grid.Column="0"
-                                Grid.ColumnSpan="2"
                                 Margin="0, 5,2, 0"/>
+                        <Button Content="Delete All Meshes" ToolTip.Tip="Delete every mesh in the FLVER (nodes are kept)"
+                                Command="{Binding Flver.DeleteAllMeshesCommand}"
+                                Grid.Column="1"
+                                Margin="2, 5,0, 0"/>
                     </Grid>
                 </Grid>
             </Border>
