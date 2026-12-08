@@ -23,7 +23,8 @@ public class AddToFlverTests : FbxFixture
     private readonly IObserver<Exception> _defaultHandler = RxApp.DefaultExceptionHandler;
     private readonly List<Exception> _unhandled = new();
     private readonly MainWindowViewModel _vm;
-    private MeshImportOptions _options = TestBank.Options(TestBank.Bank(TypeA), TypeA);
+    private MeshImportOptions? _options = TestBank.Options(TestBank.Bank(TypeA), TypeA);
+    private int _optionRequests;
 
     public AddToFlverTests()
     {
@@ -32,7 +33,11 @@ public class AddToFlverTests : FbxFixture
         // An error that no command handles would end the app; here it is collected instead.
         RxApp.DefaultExceptionHandler = Observer.Create<Exception>(e => _unhandled.Add(e));
         _vm = new MainWindowViewModel();
-        _vm.GetMeshImportOptions.RegisterHandler(ctx => ctx.SetOutput(_options));
+        _vm.GetMeshImportOptions.RegisterHandler(ctx =>
+        {
+            _optionRequests++;
+            ctx.SetOutput(_options);
+        });
     }
 
     public override void Dispose()
@@ -113,6 +118,72 @@ public class AddToFlverTests : FbxFixture
         _vm.Flver = null;
         Select(_vm.Fbx!.MeshData, "obj1");
         Assert.False(CanRun(_vm.AddToFlverCommand));                 // selected, but no FLVER
+    }
+
+    // Add All: every entry of the list, in list order, whatever is selected, with one options dialog.
+    [Fact]
+    public async Task AddAllAddsEveryEntryInListOrderWithOneOptionsRequest()
+    {
+        OpenFlver(NewFlver());
+        List<FbxMeshDataViewModel> entries = ShowFbx(WriteSharedFixture());
+        Select(entries, "obj2_mat_b");
+
+        await _vm.AddAllToFlverCommand.Execute();
+
+        Assert.Empty(_unhandled);
+        Assert.Empty(Errors);
+        Assert.Equal(1, _optionRequests);
+        Assert.Equal(new[] { "obj1", "obj2_mat_a", "obj2_mat_b" }, MeshNodeNames());
+    }
+
+    [Fact]
+    public async Task AddAllIsOneUndoStepAndRedoAddsTheSameEntries()
+    {
+        OpenFlver(NewFlver());
+        ShowFbx(WriteSharedFixture());
+        int nodes = _vm.Flver!.Flver.Nodes.Count;
+
+        await _vm.AddAllToFlverCommand.Execute();
+        List<string> slots = _vm.Flver.Meshes.Select(m => m.Material.Name).ToList();
+        await _vm.UndoCommand.Execute();
+        Assert.Equal((nodes, 0), (_vm.Flver.Flver.Nodes.Count, _vm.Flver.Meshes.Count));
+
+        await _vm.RedoCommand.Execute();
+        Assert.Equal(new[] { "obj1", "obj2_mat_a", "obj2_mat_b" }, MeshNodeNames());
+        Assert.Equal(slots, _vm.Flver.Meshes.Select(m => m.Material.Name));
+        Assert.Equal(new[] { "fixture_mat_a", "fixture_mat_a", "fixture_mat_b" }, slots);
+    }
+
+    [Fact]
+    public async Task CancellingAddAllAddsNothing()
+    {
+        OpenFlver(NewFlver());
+        ShowFbx(WriteSharedFixture());
+        _options = null;
+
+        await _vm.AddAllToFlverCommand.Execute();
+
+        Assert.Equal(1, _optionRequests);
+        Assert.Empty(_vm.Flver!.Meshes);
+        Assert.False(CanRun(_vm.UndoCommand));
+    }
+
+    [Fact]
+    public void AddAllIsOnOnlyWithAFlverOpenAndAnFbxListWithEntries()
+    {
+        Assert.False(CanRun(_vm.AddAllToFlverCommand));              // nothing open
+
+        OpenFlver(NewFlver());
+        Assert.False(CanRun(_vm.AddAllToFlverCommand));              // a FLVER, no FBX
+
+        _vm.Fbx = new FbxSceneDataViewModel();
+        Assert.False(CanRun(_vm.AddAllToFlverCommand));              // an empty FBX list
+
+        ShowFbx(WriteSharedFixture());
+        Assert.True(CanRun(_vm.AddAllToFlverCommand));               // entries, none selected
+
+        _vm.Flver = null;
+        Assert.False(CanRun(_vm.AddAllToFlverCommand));              // entries, no FLVER
     }
 
     [Fact]

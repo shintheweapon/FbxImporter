@@ -99,11 +99,18 @@
                                     BorderBrush="{DynamicResource ThemeBorderLowBrush}" 
                                     BorderThickness="{DynamicResource ThemeBorderThickness}"
                                     Grid.Row="1" />
-                    <Button Content="Add To Flver"
-                            ToolTip.Tip="Add the selected fbx mesh to the current flver file."
-                            Command="{Binding AddToFlverCommand}"
-                            Grid.Row="2"
-                            Margin="0, 5, 0, 0"/>
+                    <Grid ColumnDefinitions="*, *" Grid.Row="2">
+                        <Button Content="Add Selected to FLVER"
+                                ToolTip.Tip="Add the selected FBX meshes to the open FLVER"
+                                Command="{Binding AddToFlverCommand}"
+                                Grid.Column="0"
+                                Margin="0, 5, 2, 0"/>
+                        <Button Content="Add All to FLVER"
+                                ToolTip.Tip="Add every mesh in the FBX list to the open FLVER, with one set of options"
+                                Command="{Binding AddAllToFlverCommand}"
+                                Grid.Column="1"
+                                Margin="2, 5, 0, 0"/>
+                    </Grid>
                 </Grid>
             </Border>
         </Grid>
