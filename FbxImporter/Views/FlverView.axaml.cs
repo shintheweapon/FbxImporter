@@ -1,4 +1,5 @@
-﻿using System.Reactive;
+﻿using System.Collections.Generic;
+using System.Reactive;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
@@ -8,7 +9,9 @@ using FbxImporter.ViewModels;
 using JetBrains.Annotations;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Base;
+using MsBox.Avalonia.Dto;
 using MsBox.Avalonia.Enums;
+using MsBox.Avalonia.Models;
 using ReactiveUI;
 
 namespace FbxImporter.Views;
@@ -22,7 +25,28 @@ public partial class FlverView : ReactiveUserControl<FlverViewModel>
         this.WhenActivated(d =>
         {
             d(ViewModel!.ShowMessage.RegisterHandler(HandleShowMessageInteraction));
+            d(ViewModel!.ConfirmDeleteAll.RegisterHandler(ConfirmDeleteAllAsync));
         });
+    }
+
+    private async Task ConfirmDeleteAllAsync(IInteractionContext<int, bool> interaction)
+    {
+        const string delete = "Delete";
+        MessageBoxCustomParams messageBoxParams = new()
+        {
+            ButtonDefinitions = new List<ButtonDefinition>
+            {
+                new() { Name = delete },
+                new() { Name = "Cancel", IsDefault = true, IsCancel = true }
+            },
+            CanResize = false,
+            ContentHeader = "Delete all meshes?",
+            ContentMessage = $"Delete all {interaction.Input} meshes from the FLVER? Nodes are kept. You can undo this.",
+            WindowStartupLocation = WindowStartupLocation.CenterOwner
+        };
+        IMsBox<string> messageBox = MessageBoxManager.GetMessageBoxCustom(messageBoxParams);
+        string? answer = await messageBox.ShowWindowDialogAsync((Window)this.GetVisualRoot()!);
+        interaction.SetOutput(answer == delete);
     }
 
     private async Task HandleShowMessageInteraction(IInteractionContext<(string, string), Unit> interaction)

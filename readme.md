@@ -38,7 +38,7 @@ the game's files, not tested in game.
 FBX files open from any folder and file name, in any language. Mesh and bone names are read as the UTF-8 text the
 FBX SDK returns, so they keep their characters and match FLVER bone names written in the same characters.
 
-Every failed open, import, add or save writes one line to the log, and the app stays open:
+Every failed open, import, add, delete or save writes one line to the log, and the app stays open:
 - a missing file: "File not found: " and its path;
 - a file that cannot be read or written (an FBX the FBX SDK rejects, a FLVER of the wrong kind, a read-only or
   locked file): the file and the reason;
@@ -89,6 +89,14 @@ doesn't track unsaved changes, so it asks every time. File > Open still replaces
 
 Windows doesn't let files from Explorer be dropped into a program running as administrator, so dropping works only
 when FbxImporter runs normally.
+
+## Delete All Meshes (this fork)
+
+**Delete All Meshes**, next to **Delete Mesh** under the FLVER mesh list, removes every mesh from the open FLVER, for
+example to put new meshes onto a template FLVER's skeleton. It first asks "Delete all meshes?" with the number of
+meshes; Cancel changes nothing. The nodes are kept, as Delete Mesh keeps them, and a saved FLVER with no meshes has no
+materials either. Undo (Ctrl+Z) brings all the meshes back in one step. The button is greyed out while the list is
+empty.
 
 ## Building a release zip (this fork)
 
