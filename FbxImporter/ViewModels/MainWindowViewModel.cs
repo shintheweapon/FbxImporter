@@ -33,15 +33,25 @@ namespace FbxImporter.ViewModels
             _history = new StackHistory();
 
             IObservable<bool> isFlverLoaded = this.WhenAnyValue(x => x.Flver).Select(x => x is not null);
-            IObservable<bool> canAddToFlver = this.WhenAnyValue(x => x.Fbx!.IsMeshSelected)
-                .Merge(isFlverLoaded)
-                .Select(x => x && Flver is not null);
+            // On only while a FLVER is open and the current FBX list has a selection. Following the current list with
+            // Switch keeps a missing list (null) at false, and a new list replaces the old one's selection.
+            IObservable<bool> isFbxMeshSelected = this.WhenAnyValue(x => x.Fbx)
+                .Select(fbx => fbx is null ? Observable.Return(false) : fbx.WhenAnyValue(y => y.IsMeshSelected))
+                .Switch();
+            IObservable<bool> canAddToFlver = isFbxMeshSelected
+                .CombineLatest(isFlverLoaded, (selected, open) => selected && open);
             OpenFlverCommand = ReactiveCommand.CreateFromTask(OpenFlverAsync);
             SaveFlverCommand = ReactiveCommand.CreateFromTask(() => Task.Run(() => SaveFlver(FlverPath!)), isFlverLoaded);
             SaveFlverAsCommand = ReactiveCommand.CreateFromTask(SaveFlverAsAsync, isFlverLoaded);
             ImportFbxCommand = ReactiveCommand.CreateFromTask(ImportFbxAsync);
             OpenDroppedCommand = ReactiveCommand.CreateFromTask<IReadOnlyList<string>>(OpenDroppedAsync);
-            AddToFlverCommand = ReactiveCommand.CreateFromTask(AddToFlverAsync, canAddToFlver);
+            IObservable<bool> canAddAllToFlver = this.WhenAnyValue(x => x.Fbx)
+                .Select(fbx => fbx is not null && fbx.MeshData.Count > 0)
+                .CombineLatest(isFlverLoaded, (entries, open) => entries && open);
+            AddToFlverCommand = ReactiveCommand.CreateFromTask(
+                () => AddToFlverAsync(Fbx!.SelectedMeshes.ToList()), canAddToFlver);
+            AddAllToFlverCommand = ReactiveCommand.CreateFromTask(
+                () => AddToFlverAsync(Fbx!.MeshData.ToList()), canAddAllToFlver);
             UndoCommand = ReactiveCommand.Create(_history.Undo, _history.CanUndo);
             RedoCommand = ReactiveCommand.Create(_history.Redo, _history.CanRedo);
 
@@ -54,7 +64,7 @@ namespace FbxImporter.ViewModels
             // Every command logs its failure, so none reaches ReactiveUI's default handler, which ends the app.
             foreach (IHandleObservableErrors command in new IHandleObservableErrors[]
                          { OpenFlverCommand, SaveFlverCommand, SaveFlverAsCommand, ImportFbxCommand, OpenDroppedCommand,
-                           AddToFlverCommand, UndoCommand, RedoCommand })
+                           AddToFlverCommand, AddAllToFlverCommand, UndoCommand, RedoCommand })
             {
                 command.ThrownExceptions.Subscribe(e => Logger.LogError(ErrorMessages.Describe(e)));
             }
@@ -96,6 +106,9 @@ namespace FbxImporter.ViewModels
 
         public ReactiveCommand<Unit, Unit> AddToFlverCommand { get; }
 
+        /// <summary>Adds every entry of the FBX list, in list order, with one options dialog and one Undo step.</summary>
+        public ReactiveCommand<Unit, Unit> AddAllToFlverCommand { get; }
+
         public ReactiveCommand<Unit, bool> RedoCommand { get; }
 
         public ReactiveCommand<Unit, bool> UndoCommand { get; }
@@ -106,22 +119,23 @@ namespace FbxImporter.ViewModels
             Progress.Status = status;
         }
 
-        private async Task AddToFlverAsync()
+        // Adds the given FBX list entries (the selection, or the whole list) with one options dialog, whose material
+        // starts from the first entry's.
+        private async Task AddToFlverAsync(List<FbxMeshDataViewModel> entries)
         {
             MeshImportOptionsViewModel optionsViewModel =
-                new(Fbx!.SelectedMeshes[0].MTD, Flver!.MaterialInfoBank, _meshImportOptionsCache, Flver.Version);
+                new(entries[0].MTD, Flver!.MaterialInfoBank, _meshImportOptionsCache, Flver.Version);
             MeshImportOptions? options = await GetMeshImportOptions.Handle(optionsViewModel);
             if (options is null) return;
 
             _meshImportOptionsCache = options;
 
-            AddToFlverWithHistory(options);
+            AddToFlverWithHistory(options, entries);
         }
 
-        private void AddToFlverWithHistory(MeshImportOptions options)
+        private void AddToFlverWithHistory(MeshImportOptions options, List<FbxMeshDataViewModel> added)
         {
-            // The entries added now; Redo adds these again, whatever the FBX list shows by then.
-            List<FbxMeshDataViewModel> added = Fbx!.SelectedMeshes.ToList();
+            // added: the entries added now; Redo adds these again, whatever the FBX list shows by then.
             int meshIndex = Flver!.Meshes.Count;
             int meshCount = added.Count;
             int nodeIndex = Flver.Flver.Nodes.FindLastIndex(x => !x.Flags.HasFlag(FLVER.Node.NodeFlags.Disabled)) + 1;

@@ -99,6 +99,16 @@ meshes; Cancel changes nothing. The nodes are kept, as Delete Mesh keeps them, a
 materials either. Undo (Ctrl+Z) brings all the meshes back in one step. The button is greyed out while the list is
 empty.
 
+## Add All to FLVER (this fork)
+
+Under the FBX mesh list, **Add Selected to FLVER** (before: Add To Flver) adds the selected entries, and **Add All to
+FLVER** adds every entry in the list, in list order, whatever is selected. Both ask for the import options once and use
+them for every mesh they add; the material type starts from the first mesh's material. Cancel adds nothing. Undo
+(Ctrl+Z) removes everything one press added in one step. Enter still runs Add Selected.
+
+Add Selected is greyed out until a FLVER is open and at least one entry is selected, and Add All until a FLVER is open
+and the list has entries. (Before, opening a FLVER turned Add on even with nothing selected.)
+
 ## Building a release zip (this fork)
 
 The app's version is `FbxImporterVersion` in `Directory.Build.props` at the repository root, for example
