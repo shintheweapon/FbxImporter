@@ -61,7 +61,7 @@ public class FlverViewModel : ViewModelBase
         DeleteAllMeshesCommand = ReactiveCommand.CreateFromTask(DeleteAllMeshesAsync, hasMeshes);
 
         // These commands log their failure, so none reaches ReactiveUI's default handler, which ends the app.
-        foreach (IHandleObservableErrors command in new IHandleObservableErrors[] { DeleteAllMeshesCommand })
+        foreach (IHandleObservableErrors command in new IHandleObservableErrors[] { DeleteMeshCommand, DeleteAllMeshesCommand })
         {
             command.ThrownExceptions.Subscribe(e => Logger.LogError(ErrorMessages.Describe(e)));
         }

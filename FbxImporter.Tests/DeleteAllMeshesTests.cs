@@ -9,8 +9,8 @@ using SoulsFormats;
 namespace FbxImporter.Tests;
 
 /// <summary>
-/// Delete All Meshes on the FLVER mesh list, through the view models' own commands, answering only the "Delete all
-/// meshes?" box, the file picker and the options dialog. Expected meshes, nodes and names are the ones each test
+/// The FLVER mesh list's delete commands (Delete All Meshes, and how Delete Mesh reports a failure), through the view
+/// models' own commands, answering only the "Delete all meshes?" box, the file picker and the options dialog. Expected meshes, nodes and names are the ones each test
 /// builds; nothing is taken from the code under test.
 /// </summary>
 [Collection("Logger")]
@@ -198,6 +198,41 @@ public class DeleteAllMeshesTests : FbxFixture
         _boxThrows = null;
         await Run(vm.DeleteAllMeshesCommand);
         Assert.Empty(vm.Meshes);
+    }
+
+    // A history whose Snapshot fails. RemoveWithHistory takes the snapshot before it removes anything (probed on the
+    // library), so Delete Mesh fails with the list unchanged.
+    private sealed class FailingHistory : IHistory
+    {
+        public bool IsPaused { get; set; }
+        public IObservable<bool> CanUndo => Observable.Return(false);
+        public IObservable<bool> CanRedo => Observable.Return(false);
+        public IObservable<bool> CanClear => Observable.Return(false);
+        public void Snapshot(Action undo, Action redo) => throw new InvalidOperationException("snapshot failed");
+        public bool Undo() => false;
+        public bool Redo() => false;
+        public void Clear() { }
+    }
+
+    [Fact]
+    public async Task ADeleteMeshThatFailsIsLoggedAndTheViewModelStaysUsable()
+    {
+        var vm = new FlverViewModel(FlverWithSlots("a", "b"), TestBank.Bank(TypeA), new FailingHistory(),
+            FlverViewModel.FlverVersion.DS3);
+        AnswerBox(vm);
+        List<FlverMeshViewModel> before = vm.Meshes.ToList();
+        vm.SelectedMesh = vm.Meshes[0];
+
+        await Run(vm.DeleteMeshCommand);
+
+        Assert.Empty(_unhandled);
+        Assert.Single(Errors);
+        Assert.Equal(before, vm.Meshes);
+
+        // The command still runs afterwards: a second try fails the same way and is logged again.
+        await Run(vm.DeleteMeshCommand);
+        Assert.Empty(_unhandled);
+        Assert.Equal(2, Errors.Count);
     }
 
     // Through the main window's view model: the FLVER is opened by the picker, its meshes come from the real Add

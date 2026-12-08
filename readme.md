@@ -38,7 +38,7 @@ the game's files, not tested in game.
 FBX files open from any folder and file name, in any language. Mesh and bone names are read as the UTF-8 text the
 FBX SDK returns, so they keep their characters and match FLVER bone names written in the same characters.
 
-Every failed open, import, add or save writes one line to the log, and the app stays open:
+Every failed open, import, add, delete or save writes one line to the log, and the app stays open:
 - a missing file: "File not found: " and its path;
 - a file that cannot be read or written (an FBX the FBX SDK rejects, a FLVER of the wrong kind, a read-only or
   locked file): the file and the reason;
