@@ -44,7 +44,7 @@ Every failed open, import, add, delete or save writes one line to the log, and t
   locked file): the file and the reason;
 - anything else is a bug, and its line carries the full technical detail for a report.
 
-A Save As that fails leaves Save writing to the file opened or saved before.
+A Save FLVER As that fails leaves Save FLVER writing to the file opened or saved before.
 
 ## Shared material slots (this fork)
 
@@ -76,16 +76,17 @@ or has no name shows its slot name alone.
 ## Drag and drop (this fork)
 
 Files dragged from Explorer onto any part of the window open as the menu opens them:
-- a `.flver` file opens as File > Open does;
-- a `.fbx` file imports as File > Import Fbx does.
+- a `.flver` file opens as File > Open FLVER... does;
+- a `.fbx` file imports as File > Import FBX... does.
 
 The end of the name decides, in any letter case. One FLVER and one FBX can be dropped together: the FLVER opens
 first, then the FBX imports, even if the FLVER could not be opened. Two FLVERs or two FBXs in one drop open nothing,
 and the log says why. Any other file, a folder, or a drop while the app is busy shows the no-drop cursor and does
-nothing. A compressed `.flver.dcx` opens only through File > Open.
+nothing. A compressed `.flver.dcx` can't be dropped; open it with File > Open FLVER...
 
 When a FLVER is already open, a dropped FLVER first asks "Replace the open FLVER?". Cancel keeps the open one. The app
-doesn't track unsaved changes, so it asks every time. File > Open still replaces the open FLVER without asking.
+doesn't track unsaved changes, so it asks every time. File > Open FLVER... still replaces the open FLVER without
+asking.
 
 Windows doesn't let files from Explorer be dropped into a program running as administrator, so dropping works only
 when FbxImporter runs normally.

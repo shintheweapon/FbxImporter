@@ -45,10 +45,10 @@ namespace FbxImporter.ViewModels
             UndoCommand = ReactiveCommand.Create(_history.Undo, _history.CanUndo);
             RedoCommand = ReactiveCommand.Create(_history.Redo, _history.CanRedo);
 
-            OpenFlverCommand.IsExecuting.Subscribe(x => ObserveProgress(x, "Opening Flver..."));
-            SaveFlverCommand.IsExecuting.Subscribe(x => ObserveProgress(x, "Saving Flver..."));
-            SaveFlverAsCommand.IsExecuting.Subscribe(x => ObserveProgress(x, "Saving Flver..."));
-            ImportFbxCommand.IsExecuting.Subscribe(x => ObserveProgress(x, "Importing Fbx..."));
+            OpenFlverCommand.IsExecuting.Subscribe(x => ObserveProgress(x, "Opening FLVER..."));
+            SaveFlverCommand.IsExecuting.Subscribe(x => ObserveProgress(x, "Saving FLVER..."));
+            SaveFlverAsCommand.IsExecuting.Subscribe(x => ObserveProgress(x, "Saving FLVER..."));
+            ImportFbxCommand.IsExecuting.Subscribe(x => ObserveProgress(x, "Importing FBX..."));
             OpenDroppedCommand.IsExecuting.Subscribe(x => ObserveProgress(x, "Opening dropped files..."));
 
             // Every command logs its failure, so none reaches ReactiveUI's default handler, which ends the app.
@@ -173,10 +173,10 @@ namespace FbxImporter.ViewModels
         {
             List<FileTypeFilter> filters = new()
             {
-                new FileTypeFilter("Autodesk Fbx Files", new List<string> { "fbx" }),
+                new FileTypeFilter("Autodesk FBX Files", new List<string> { "fbx" }),
                 new FileTypeFilter("All Files", new List<string> { "*" })
             };
-            GetFilePathArgs args = new("Import Fbx", filters, GetPathMode.Open);
+            GetFilePathArgs args = new("Import FBX", filters, GetPathMode.Open);
             string? fbxPath = await GetFilePath.Handle(args);
             if (fbxPath is null) return;
 
@@ -203,10 +203,10 @@ namespace FbxImporter.ViewModels
         {
             List<FileTypeFilter> filters = new()
             {
-                new FileTypeFilter("Flver Files", new List<string> { "flver" }),
+                new FileTypeFilter("FLVER Files", new List<string> { "flver" }),
                 new FileTypeFilter("All Files", new List<string> { "*" })
             };
-            GetFilePathArgs args = new("Open Flver", filters, GetPathMode.Open);
+            GetFilePathArgs args = new("Open FLVER", filters, GetPathMode.Open);
             string? flverPath = await GetFilePath.Handle(args);
             if (flverPath is null) return;
 
@@ -274,10 +274,10 @@ namespace FbxImporter.ViewModels
         {
             List<FileTypeFilter> filters = new()
             {
-                new FileTypeFilter("Flver Files", new List<string> { "flver" }),
+                new FileTypeFilter("FLVER Files", new List<string> { "flver" }),
                 new FileTypeFilter("All Files", new List<string> { "*" })
             };
-            GetFilePathArgs args = new("Save Flver As...", filters, GetPathMode.Save);
+            GetFilePathArgs args = new("Save FLVER As...", filters, GetPathMode.Save);
             string? flverPath = await GetFilePath.Handle(args);
             if (flverPath is null) return;
             SaveFlver(flverPath);

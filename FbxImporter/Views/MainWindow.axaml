@@ -37,21 +37,27 @@
             <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="HorizontalAlignment" Value="Center"/>
         </Style>
+        <!-- The theme puts the shortcut text right after the longest header; keep it clear of the headers. -->
+        <Style Selector="MenuItem /template/ TextBlock#PART_InputGestureText">
+            <Setter Property="Margin" Value="24, 0, 0, 0"/>
+        </Style>
     </Window.Styles>
     
     <DockPanel>
         <Menu DockPanel.Dock="Top" Height="30">
             <MenuItem Header="_File">
                 <MenuItem.Items>
-                    <MenuItem Header="_Open" ToolTip.Tip="Ctrl+O" Command="{Binding OpenFlverCommand}"/>
-                    <MenuItem Header="_Save" ToolTip.Tip="Ctrl+S" Command="{Binding SaveFlverCommand}"/>
-                    <MenuItem Header="Save As..." ToolTip.Tip="Ctrl+Shift+S" Command="{Binding SaveFlverAsCommand}"/>
-                    <MenuItem Header="_Import Fbx" ToolTip.Tip="Ctrl+I" Command="{Binding ImportFbxCommand}"/>
+                    <!-- InputGesture only shows the shortcut; Window.KeyBindings below makes it work. -->
+                    <MenuItem Header="_Open FLVER..." InputGesture="Ctrl+O" Command="{Binding OpenFlverCommand}"/>
+                    <MenuItem Header="_Save FLVER" InputGesture="Ctrl+S" Command="{Binding SaveFlverCommand}"/>
+                    <MenuItem Header="Save FLVER _As..." InputGesture="Ctrl+Shift+S" Command="{Binding SaveFlverAsCommand}"/>
+                    <Separator/>
+                    <MenuItem Header="_Import FBX..." InputGesture="Ctrl+I" Command="{Binding ImportFbxCommand}"/>
                 </MenuItem.Items>
             </MenuItem>
             <MenuItem Header="_Edit">
-                <MenuItem Header="_Undo" ToolTip.Tip="Ctrl+Z" Command="{Binding UndoCommand}"/>
-                <MenuItem Header="_Redo" ToolTip.Tip="Ctrl+Y" Command="{Binding RedoCommand}"/>
+                <MenuItem Header="_Undo" InputGesture="Ctrl+Z" Command="{Binding UndoCommand}"/>
+                <MenuItem Header="_Redo" InputGesture="Ctrl+Y" Command="{Binding RedoCommand}"/>
             </MenuItem>
         </Menu>
         <Border DockPanel.Dock="Bottom" 
