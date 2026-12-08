@@ -85,6 +85,36 @@ public class AddToFlverTests : FbxFixture
     private IEnumerable<string> MeshNodeNames() =>
         _vm.Flver!.Meshes.Select(m => _vm.Flver.Flver.Nodes[m.Mesh.NodeIndex].Name);
 
+    private static bool CanRun(System.Windows.Input.ICommand command) => command.CanExecute(null);
+
+    // Add (the selected entries) is on only while a FLVER is open AND at least one FBX entry is selected, whatever
+    // order those happen in.
+    [Fact]
+    public void AddIsOnOnlyWithAFlverOpenAndAnEntrySelected()
+    {
+        Assert.False(CanRun(_vm.AddToFlverCommand));                 // nothing open
+
+        OpenFlver(NewFlver());
+        Assert.False(CanRun(_vm.AddToFlverCommand));                 // a FLVER, no FBX
+
+        List<FbxMeshDataViewModel> entries = ShowFbx(WriteSharedFixture());
+        Assert.False(CanRun(_vm.AddToFlverCommand));                 // an FBX list, nothing selected
+
+        Select(entries, "obj1");
+        Assert.True(CanRun(_vm.AddToFlverCommand));
+
+        _vm.Fbx!.SelectedMeshes.Clear();
+        Assert.False(CanRun(_vm.AddToFlverCommand));                 // selection cleared
+
+        Select(entries, "obj1");
+        ShowFbx(WriteSharedFixture());
+        Assert.False(CanRun(_vm.AddToFlverCommand));                 // a new FBX list replaces the selected one
+
+        _vm.Flver = null;
+        Select(_vm.Fbx!.MeshData, "obj1");
+        Assert.False(CanRun(_vm.AddToFlverCommand));                 // selected, but no FLVER
+    }
+
     [Fact]
     public async Task UndoOnAFlverWithoutNodesRemovesTheMeshAndNode()
     {

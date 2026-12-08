@@ -33,9 +33,13 @@ namespace FbxImporter.ViewModels
             _history = new StackHistory();
 
             IObservable<bool> isFlverLoaded = this.WhenAnyValue(x => x.Flver).Select(x => x is not null);
-            IObservable<bool> canAddToFlver = this.WhenAnyValue(x => x.Fbx!.IsMeshSelected)
-                .Merge(isFlverLoaded)
-                .Select(x => x && Flver is not null);
+            // On only while a FLVER is open and the current FBX list has a selection. Following the current list with
+            // Switch keeps a missing list (null) at false, and a new list replaces the old one's selection.
+            IObservable<bool> isFbxMeshSelected = this.WhenAnyValue(x => x.Fbx)
+                .Select(fbx => fbx is null ? Observable.Return(false) : fbx.WhenAnyValue(y => y.IsMeshSelected))
+                .Switch();
+            IObservable<bool> canAddToFlver = isFbxMeshSelected
+                .CombineLatest(isFlverLoaded, (selected, open) => selected && open);
             OpenFlverCommand = ReactiveCommand.CreateFromTask(OpenFlverAsync);
             SaveFlverCommand = ReactiveCommand.CreateFromTask(() => Task.Run(() => SaveFlver(FlverPath!)), isFlverLoaded);
             SaveFlverAsCommand = ReactiveCommand.CreateFromTask(SaveFlverAsAsync, isFlverLoaded);
