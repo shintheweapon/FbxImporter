@@ -2,6 +2,6 @@
   <PropertyGroup>
     <!-- The app's version (SemVer). Only FbxImporter.csproj uses it, so the libraries keep their own versions.
          Change it before a release, then tag the release with it. -->
-    <FbxImporterVersion>1.11.0-er.3</FbxImporterVersion>
+    <FbxImporterVersion>1.11.0-er.4</FbxImporterVersion>
   </PropertyGroup>
 </Project>
