@@ -80,7 +80,7 @@
                                     BorderThickness="{DynamicResource ThemeBorderThickness}"
                                     Grid.Row="1"/>
                     <Grid ColumnDefinitions="*, *" Grid.Row="2" Grid.Column="0">
-                        <Button Content="Delete Selected Meshes" ToolTip.Tip="Delete the selected meshes"
+                        <Button Content="Delete Selected" ToolTip.Tip="Delete the selected meshes"
                                 Command="{Binding Flver.DeleteSelectedMeshesCommand}"
                                 Grid.Column="0"
                                 Margin="0, 5,2, 0"/>

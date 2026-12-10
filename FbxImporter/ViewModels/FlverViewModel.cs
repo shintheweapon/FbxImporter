@@ -86,7 +86,7 @@ public class FlverViewModel : ViewModelBase
     [Reactive] public ObservableCollection<FlverMeshViewModel> SelectedMeshes { get; set; } = new();
 
     /// <summary>
-    /// Delete Selected Meshes: deletes every selected mesh in one undo step, then selects the mesh now where the first
+    /// Delete Selected: deletes every selected mesh in one undo step, then selects the mesh now where the first
     /// deleted one was (the last mesh when nothing follows). On while at least one mesh is selected.
     /// </summary>
     public ReactiveCommand<Unit, Unit> DeleteSelectedMeshesCommand { get; }
@@ -100,7 +100,7 @@ public class FlverViewModel : ViewModelBase
     /// </summary>
     public Interaction<int, bool> ConfirmDeleteAll { get; } = new();
 
-    // One undo step for all meshes; the nodes stay, as with Delete Selected Meshes.
+    // One undo step for all meshes; the nodes stay, as with Delete Selected.
     private async Task DeleteAllMeshesAsync()
     {
         int count = Meshes.Count;

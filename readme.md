@@ -91,21 +91,20 @@ asking.
 Windows doesn't let files from Explorer be dropped into a program running as administrator, so dropping works only
 when FbxImporter runs normally.
 
-## Delete Selected Meshes (this fork)
+## Delete Selected (this fork)
 
 The FLVER mesh list selects several meshes: Shift+click selects a range, and Ctrl+click adds or removes one mesh.
-**Delete Selected Meshes** (before: Delete Mesh), or the Delete key, deletes every selected mesh, and Undo (Ctrl+Z)
-brings them all back in one step. Afterwards the mesh now where the first deleted one was is selected, or the last mesh
-when nothing follows, so pressing Delete again goes on down the list. The nodes are kept. The button is greyed out
-while nothing is selected.
+**Delete Selected** (before: Delete Mesh), or the Delete key, deletes every selected mesh, and Undo (Ctrl+Z) brings
+them all back in one step. Afterwards the mesh now where the first deleted one was is selected, or the last mesh when
+nothing follows, so pressing Delete again goes on down the list. The nodes are kept. The button is greyed out while
+nothing is selected.
 
 ## Delete All Meshes (this fork)
 
-**Delete All Meshes**, next to **Delete Selected Meshes** under the FLVER mesh list, removes every mesh from the open
-FLVER, for example to put new meshes onto a template FLVER's skeleton. It first asks "Delete all meshes?" with the
-number of meshes; Cancel changes nothing. The nodes are kept, as Delete Selected Meshes keeps them, and a saved FLVER
-with no meshes has no
-materials either. Undo (Ctrl+Z) brings all the meshes back in one step. The button is greyed out while the list is
+**Delete All Meshes**, next to **Delete Selected** under the FLVER mesh list, removes every mesh from the open FLVER,
+for example to put new meshes onto a template FLVER's skeleton. It first asks "Delete all meshes?" with the number of
+meshes; Cancel changes nothing. The nodes are kept, as Delete Selected keeps them, and a saved FLVER with no meshes has
+no materials either. Undo (Ctrl+Z) brings all the meshes back in one step. The button is greyed out while the list is
 empty.
 
 ## Add All to FLVER (this fork)

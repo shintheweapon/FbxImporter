@@ -9,7 +9,7 @@ using SoulsFormats;
 namespace FbxImporter.Tests;
 
 /// <summary>
-/// The FLVER mesh list's delete commands (Delete All Meshes, and how Delete Selected Meshes reports a failure), through the view
+/// The FLVER mesh list's delete commands (Delete All Meshes, and how Delete Selected reports a failure), through the view
 /// models' own commands, answering only the "Delete all meshes?" box, the file picker and the options dialog. Expected meshes, nodes and names are the ones each test
 /// builds; nothing is taken from the code under test.
 /// </summary>
@@ -200,7 +200,7 @@ public class DeleteAllMeshesTests : FbxFixture
         Assert.Empty(vm.Meshes);
     }
 
-    // A history whose Snapshot fails. Delete Selected Meshes takes the snapshot before it removes anything, so it fails
+    // A history whose Snapshot fails. Delete Selected takes the snapshot before it removes anything, so it fails
     // with the list unchanged.
     private sealed class FailingHistory : IHistory
     {

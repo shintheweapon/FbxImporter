@@ -60,7 +60,7 @@ public class MainWindowFlverSelectionTests
         window.GetVisualDescendants().OfType<FlverView>().Single().GetVisualDescendants().OfType<ListBox>().Single();
 
     private static Button DeleteButton(MainWindow window) =>
-        window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Delete Selected Meshes");
+        window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Delete Selected");
 
     // Clicks the list row at the index, with the modifier keys held.
     private static void Click(MainWindow window, int index, RawInputModifiers modifiers = RawInputModifiers.None)

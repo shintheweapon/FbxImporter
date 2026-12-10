@@ -12,7 +12,7 @@ using SoulsFormats;
 namespace FbxImporter.Tests;
 
 /// <summary>
-/// Delete Selected Meshes on the FLVER mesh list, through FlverViewModel's own command and history. Each test names its
+/// Delete Selected on the FLVER mesh list, through FlverViewModel's own command and history. Each test names its
 /// meshes by slot letter; the expected lists and selections are written here, never taken from the code under test.
 /// Meshes are compared as objects, so a mesh brought back by Undo must be the same one that was deleted.
 /// </summary>
