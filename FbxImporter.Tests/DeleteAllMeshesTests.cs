@@ -9,7 +9,7 @@ using SoulsFormats;
 namespace FbxImporter.Tests;
 
 /// <summary>
-/// The FLVER mesh list's delete commands (Delete All Meshes, and how Delete Mesh reports a failure), through the view
+/// The FLVER mesh list's delete commands (Delete All Meshes, and how Delete Selected Meshes reports a failure), through the view
 /// models' own commands, answering only the "Delete all meshes?" box, the file picker and the options dialog. Expected meshes, nodes and names are the ones each test
 /// builds; nothing is taken from the code under test.
 /// </summary>
@@ -85,14 +85,14 @@ public class DeleteAllMeshesTests : FbxFixture
         FLVER2 flver = FlverWithSlots("a", "b", "c");
         List<FLVER.Node> nodes = flver.Nodes.ToList();
         (FlverViewModel vm, _) = Open(flver);
-        vm.SelectedMesh = vm.Meshes[1];
+        vm.SelectedMeshes.Add(vm.Meshes[1]);
 
         await Run(vm.DeleteAllMeshesCommand);
 
         Assert.Empty(_unhandled);
         Assert.Equal(new[] { 3 }, _asked);
         Assert.Empty(vm.Meshes);
-        Assert.Null(vm.SelectedMesh);
+        Assert.Empty(vm.SelectedMeshes);
         Assert.Equal(nodes, flver.Nodes);
         Assert.Equal(new[] { "root" }, flver.Nodes.Select(n => n.Name));
         Assert.Contains("Deleted 3 meshes.", Logger.Instance.Lines);
@@ -123,7 +123,7 @@ public class DeleteAllMeshesTests : FbxFixture
         history.Undo();
 
         Assert.Equal(before, vm.Meshes);
-        Assert.Null(vm.SelectedMesh);
+        Assert.Empty(vm.SelectedMeshes);
         // One step: nothing is left to undo once it is undone.
         Assert.Empty(history.Undos);
 
@@ -174,8 +174,8 @@ public class DeleteAllMeshesTests : FbxFixture
         history.Undo();
         Assert.True(CanRun(vm));
 
-        vm.SelectedMesh = vm.Meshes[0];
-        await Run(vm.DeleteMeshCommand);
+        vm.SelectedMeshes.Add(vm.Meshes[0]);
+        await Run(vm.DeleteSelectedMeshesCommand);
         Assert.Empty(vm.Meshes);
         Assert.False(CanRun(vm));
 
@@ -200,8 +200,8 @@ public class DeleteAllMeshesTests : FbxFixture
         Assert.Empty(vm.Meshes);
     }
 
-    // A history whose Snapshot fails. RemoveWithHistory takes the snapshot before it removes anything (probed on the
-    // library), so Delete Mesh fails with the list unchanged.
+    // A history whose Snapshot fails. Delete Selected Meshes takes the snapshot before it removes anything, so it fails
+    // with the list unchanged.
     private sealed class FailingHistory : IHistory
     {
         public bool IsPaused { get; set; }
@@ -221,16 +221,16 @@ public class DeleteAllMeshesTests : FbxFixture
             FlverViewModel.FlverVersion.DS3);
         AnswerBox(vm);
         List<FlverMeshViewModel> before = vm.Meshes.ToList();
-        vm.SelectedMesh = vm.Meshes[0];
+        vm.SelectedMeshes.Add(vm.Meshes[0]);
 
-        await Run(vm.DeleteMeshCommand);
+        await Run(vm.DeleteSelectedMeshesCommand);
 
         Assert.Empty(_unhandled);
         Assert.Single(Errors);
         Assert.Equal(before, vm.Meshes);
 
         // The command still runs afterwards: a second try fails the same way and is logged again.
-        await Run(vm.DeleteMeshCommand);
+        await Run(vm.DeleteSelectedMeshesCommand);
         Assert.Empty(_unhandled);
         Assert.Equal(2, Errors.Count);
     }
