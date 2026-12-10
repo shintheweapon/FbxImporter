@@ -6,6 +6,8 @@ using System.Linq;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
+using DynamicData;
+using DynamicData.Binding;
 using FbxImporter.Util;
 using ReactiveHistory;
 using ReactiveUI;
@@ -55,13 +57,13 @@ public class FlverViewModel : ViewModelBase
 
         Meshes = new ObservableCollection<FlverMeshViewModel>(flver.Meshes.Select(x => new FlverMeshViewModel(flver, x)));
         
-        IObservable<bool> isMeshSelected = this.WhenAnyValue(x => x.SelectedMesh).Select(x => x is not null);
-        DeleteMeshCommand = ReactiveCommand.Create(DeleteMeshWithHistory, isMeshSelected);
+        IObservable<bool> isMeshSelected = SelectedMeshes.ToObservableChangeSet().ToCollection().Select(x => x.Count > 0);
+        DeleteSelectedMeshesCommand = ReactiveCommand.Create(DeleteSelectedMeshesWithHistory, isMeshSelected);
         IObservable<bool> hasMeshes = this.WhenAnyValue(x => x.Meshes.Count).Select(x => x > 0);
         DeleteAllMeshesCommand = ReactiveCommand.CreateFromTask(DeleteAllMeshesAsync, hasMeshes);
 
         // These commands log their failure, so none reaches ReactiveUI's default handler, which ends the app.
-        foreach (IHandleObservableErrors command in new IHandleObservableErrors[] { DeleteMeshCommand, DeleteAllMeshesCommand })
+        foreach (IHandleObservableErrors command in new IHandleObservableErrors[] { DeleteSelectedMeshesCommand, DeleteAllMeshesCommand })
         {
             command.ThrownExceptions.Subscribe(e => Logger.LogError(ErrorMessages.Describe(e)));
         }
@@ -78,9 +80,16 @@ public class FlverViewModel : ViewModelBase
 
     public ObservableCollection<FlverMeshViewModel> Meshes { get; set; }
 
-    [Reactive] public FlverMeshViewModel? SelectedMesh { get; set; }
+    /// <summary>
+    /// The meshes selected in the FLVER mesh list (Shift and Ctrl select several), in the order they were selected.
+    /// </summary>
+    [Reactive] public ObservableCollection<FlverMeshViewModel> SelectedMeshes { get; set; } = new();
 
-    public ReactiveCommand<Unit, Unit> DeleteMeshCommand { get; }
+    /// <summary>
+    /// Delete Selected: deletes every selected mesh in one undo step, then selects the mesh now where the first
+    /// deleted one was (the last mesh when nothing follows). On while at least one mesh is selected.
+    /// </summary>
+    public ReactiveCommand<Unit, Unit> DeleteSelectedMeshesCommand { get; }
 
     public ReactiveCommand<Unit, Unit> DeleteAllMeshesCommand { get; }
 
@@ -91,23 +100,55 @@ public class FlverViewModel : ViewModelBase
     /// </summary>
     public Interaction<int, bool> ConfirmDeleteAll { get; } = new();
 
-    // One undo step for all meshes; the nodes stay, as with Delete Mesh.
+    // One undo step for all meshes; the nodes stay, as with Delete Selected.
     private async Task DeleteAllMeshesAsync()
     {
         int count = Meshes.Count;
         if (!await ConfirmDeleteAll.Handle(count)) return;
         Meshes.ClearWithHistory(_history);
-        SelectedMesh = null;
+        SelectedMeshes.Clear();
         Logger.Log($"Deleted {count} meshes.");
     }
 
-    private void DeleteMeshWithHistory()
+    private void DeleteSelectedMeshesWithHistory()
     {
-        int index = Meshes.IndexOf(SelectedMesh!);
-        Meshes.RemoveWithHistory(SelectedMesh!, _history);
-        if (Meshes.Any())
+        // In list order, whatever order they were selected in; a selected mesh no longer in the list (taken out by
+        // Undo of an Add) is left out.
+        List<(int Index, FlverMeshViewModel Mesh)> deleted = SelectedMeshes
+            .Select(mesh => (Index: Meshes.IndexOf(mesh), Mesh: mesh))
+            .Where(x => x.Index >= 0)
+            .Distinct()
+            .OrderBy(x => x.Index)
+            .ToList();
+        if (deleted.Count == 0) return;
+
+        // Snapshot first: when it fails, the list is left as it was.
+        _history.Snapshot(Undo, Redo);
+        Redo();
+
+        SelectedMeshes.Clear();
+        if (Meshes.Count > 0)
         {
-            SelectedMesh = Meshes.Count > index ? Meshes[index] : Meshes[index - 1];
+            SelectedMeshes.Add(Meshes[Math.Min(deleted[0].Index, Meshes.Count - 1)]);
+        }
+        return;
+
+        void Redo()
+        {
+            for (int i = deleted.Count - 1; i >= 0; i--)
+            {
+                Meshes.RemoveAt(deleted[i].Index);
+                SelectedMeshes.Remove(deleted[i].Mesh);
+            }
+        }
+
+        // Back at their old places, lowest first, so each lands where it was.
+        void Undo()
+        {
+            foreach ((int index, FlverMeshViewModel mesh) in deleted)
+            {
+                Meshes.Insert(index, mesh);
+            }
         }
     }
 
