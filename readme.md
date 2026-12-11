@@ -96,16 +96,16 @@ when FbxImporter runs normally.
 The FLVER mesh list selects several meshes: Shift+click selects a range, and Ctrl+click adds or removes one mesh.
 **Delete Selected** (before: Delete Mesh), or the Delete key, deletes every selected mesh, and Undo (Ctrl+Z) brings
 them all back in one step. Afterwards the mesh now where the first deleted one was is selected, or the last mesh when
-nothing follows, so pressing Delete again goes on down the list. The nodes are kept. The button is greyed out while
-nothing is selected.
+nothing follows, so pressing Delete again goes on down the list. The nodes are kept. The button is disabled (shown
+faded) while nothing is selected.
 
 ## Delete All Meshes (this fork)
 
 **Delete All Meshes**, next to **Delete Selected** under the FLVER mesh list, removes every mesh from the open FLVER,
 for example to put new meshes onto a template FLVER's skeleton. It first asks "Delete all meshes?" with the number of
 meshes; Cancel changes nothing. The nodes are kept, as Delete Selected keeps them, and a saved FLVER with no meshes has
-no materials either. Undo (Ctrl+Z) brings all the meshes back in one step. The button is greyed out while the list is
-empty.
+no materials either. Undo (Ctrl+Z) brings all the meshes back in one step. The button is disabled (shown faded) while
+the list is empty.
 
 ## Add All to FLVER (this fork)
 
@@ -114,8 +114,14 @@ FLVER** adds every entry in the list, in list order, whatever is selected. Both 
 them for every mesh they add; the material type starts from the first mesh's material. Cancel adds nothing. Undo
 (Ctrl+Z) removes everything one press added in one step. Enter still runs Add Selected.
 
-Add Selected is greyed out until a FLVER is open and at least one entry is selected, and Add All until a FLVER is open
-and the list has entries. (Before, opening a FLVER turned Add on even with nothing selected.)
+Add Selected is disabled (shown faded) until a FLVER is open and at least one entry is selected, and Add All until a
+FLVER is open and the list has entries. (Before, opening a FLVER turned Add on even with nothing selected.)
+
+## Button colours (this fork)
+
+The four buttons under the mesh lists each have their own colour: **Add Selected to FLVER** blue, **Add All to FLVER**
+green, **Delete Selected** orange and **Delete All Meshes** red, all with white text. A disabled button keeps its
+colour, shown faded.
 
 ## Building a release zip (this fork)
 

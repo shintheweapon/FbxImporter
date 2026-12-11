@@ -96,4 +96,54 @@ public class MainWindowAddButtonsTests : FbxFixture
             Assert.Equal(new[] { "obj1", "obj2" }, vm.Flver.Meshes.Select(m => flver.Nodes[m.Mesh.NodeIndex].Name));
         });
     }
+
+    [AvaloniaFact]
+    public void AddSelectedIsBlueAndAddAllGreenAtRestUnderTheMouseAndPressed()
+    {
+        string fbx = WriteFbx(
+            new FixtureMesh("obj1", new double[] { 0 }, new[] { "mat_a" }, "AllSame", new[] { 0 }),
+            new FixtureMesh("obj2", new double[] { 2 }, new[] { "mat_b" }, "AllSame", new[] { 0 }));
+        InWindow(window =>
+        {
+            MainWindowViewModel vm = window.ViewModel!;
+            var flver = new FLVER2();
+            flver.Nodes.Add(new FLVER.Node { Name = "root", ParentIndex = -1, FirstChildIndex = -1, NextSiblingIndex = -1, PreviousSiblingIndex = -1 });
+            vm.Flver = new FlverViewModel(flver, TestBank.Bank(TypeA), new StackHistory(), FlverViewModel.FlverVersion.DS3);
+            vm.Fbx = new FbxSceneDataViewModel
+            {
+                MeshData = new ObservableCollection<FbxMeshDataViewModel>(MeshParts.FromImport(FbxMeshData.Import(fbx), fbx))
+            };
+            vm.Fbx.SelectedMeshes.Add(vm.Fbx.MeshData[0]);
+            Dispatcher.UIThread.RunJobs();
+
+            ButtonLook.AssertLook(window, AddSelected, hover: "#1976D2", rest: "#1565C0", pressed: "#0D47A1");
+            ButtonLook.AssertLook(window, AddAll, hover: "#388E3C", rest: "#2E7D32", pressed: "#1B5E20");
+            Assert.Empty(vm.Flver.Meshes);
+        });
+    }
+
+    [AvaloniaFact]
+    public void TheFourListButtonsRestOnFourDifferentColours()
+    {
+        InWindow(window =>
+        {
+            string[] texts = { "Delete Selected", "Delete All Meshes", AddSelected, AddAll };
+            Assert.Equal(4, texts.Select(t => ButtonLook.Background(ButtonLook.Named(window, t))).Distinct().Count());
+        });
+    }
+
+    // A control: the theme already fades a disabled button to half opacity, before and after the colours.
+    [AvaloniaFact]
+    public void WithNoFlverOpenTheFourListButtonsAreDisabledAndFaded()
+    {
+        InWindow(window =>
+        {
+            foreach (string text in new[] { "Delete Selected", "Delete All Meshes", AddSelected, AddAll })
+            {
+                Button button = ButtonLook.Named(window, text);
+                Assert.False(button.IsEffectivelyEnabled, text);
+                Assert.Equal(0.5, button.Opacity);
+            }
+        });
+    }
 }

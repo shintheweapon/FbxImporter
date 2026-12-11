@@ -41,6 +41,49 @@
         <Style Selector="MenuItem /template/ TextBlock#PART_InputGestureText">
             <Setter Property="Margin" Value="24, 0, 0, 0"/>
         </Style>
+        <!-- The four list buttons, one colour each: blue adds the selected, green adds all, orange deletes the
+             selected, red deletes all. White text on each. The theme turns a pressed button grey on the template's
+             presenter, so hover and pressed are set there too; its hover border and disabled fading stay. -->
+        <Style Selector="Button.add-selected">
+            <Setter Property="Background" Value="#1565C0"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.add-selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1976D2"/>
+        </Style>
+        <Style Selector="Button.add-selected:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#0D47A1"/>
+        </Style>
+        <Style Selector="Button.add-all">
+            <Setter Property="Background" Value="#2E7D32"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.add-all:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#388E3C"/>
+        </Style>
+        <Style Selector="Button.add-all:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#1B5E20"/>
+        </Style>
+        <Style Selector="Button.delete-selected">
+            <Setter Property="Background" Value="#B35900"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.delete-selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#C46200"/>
+        </Style>
+        <Style Selector="Button.delete-selected:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#9A4D00"/>
+        </Style>
+        <Style Selector="Button.delete-all">
+            <Setter Property="Background" Value="#C62828"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.delete-all:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#D32F2F"/>
+        </Style>
+        <Style Selector="Button.delete-all:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#B71C1C"/>
+        </Style>
     </Window.Styles>
     
     <DockPanel>
@@ -80,11 +123,11 @@
                                     BorderThickness="{DynamicResource ThemeBorderThickness}"
                                     Grid.Row="1"/>
                     <Grid ColumnDefinitions="*, *" Grid.Row="2" Grid.Column="0">
-                        <Button Content="Delete Selected" ToolTip.Tip="Delete the selected meshes"
+                        <Button Classes="delete-selected" Content="Delete Selected" ToolTip.Tip="Delete the selected meshes"
                                 Command="{Binding Flver.DeleteSelectedMeshesCommand}"
                                 Grid.Column="0"
                                 Margin="0, 5,2, 0"/>
-                        <Button Content="Delete All Meshes" ToolTip.Tip="Delete every mesh in the FLVER (nodes are kept)"
+                        <Button Classes="delete-all" Content="Delete All Meshes" ToolTip.Tip="Delete every mesh in the FLVER (nodes are kept)"
                                 Command="{Binding Flver.DeleteAllMeshesCommand}"
                                 Grid.Column="1"
                                 Margin="2, 5,0, 0"/>
@@ -100,12 +143,12 @@
                                     BorderThickness="{DynamicResource ThemeBorderThickness}"
                                     Grid.Row="1" />
                     <Grid ColumnDefinitions="*, *" Grid.Row="2">
-                        <Button Content="Add Selected to FLVER"
+                        <Button Classes="add-selected" Content="Add Selected to FLVER"
                                 ToolTip.Tip="Add the selected FBX meshes to the open FLVER"
                                 Command="{Binding AddToFlverCommand}"
                                 Grid.Column="0"
                                 Margin="0, 5, 2, 0"/>
-                        <Button Content="Add All to FLVER"
+                        <Button Classes="add-all" Content="Add All to FLVER"
                                 ToolTip.Tip="Add every mesh in the FBX list to the open FLVER, with one set of options"
                                 Command="{Binding AddAllToFlverCommand}"
                                 Grid.Column="1"
