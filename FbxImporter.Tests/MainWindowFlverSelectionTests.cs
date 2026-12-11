@@ -106,4 +106,18 @@ public class MainWindowFlverSelectionTests
             Assert.Equal("Delete the selected meshes", ToolTip.GetTip(button));
         });
     }
+
+    [AvaloniaFact]
+    public void DeleteSelectedIsOrangeAndDeleteAllMeshesRedAtRestUnderTheMouseAndPressed()
+    {
+        InWindow(window =>
+        {
+            FlverViewModel vm = ShowFlver(window, "AB");
+            Click(window, 0);
+
+            ButtonLook.AssertLook(window, "Delete Selected", hover: "#C46200", rest: "#B35900", pressed: "#9A4D00");
+            ButtonLook.AssertLook(window, "Delete All Meshes", hover: "#D32F2F", rest: "#C62828", pressed: "#B71C1C");
+            Assert.Equal(2, vm.Meshes.Count);
+        });
+    }
 }
